@@ -224,61 +224,66 @@ function getInstLink(name) {
   return `https://www.google.com/search?q=${encodeURIComponent(name+" Ecuador institución")}`;
 }
 
-const STYLES=`
+// ─── DARK MODE STYLES ───────────────────────────────────────────────────────
+function getStyles(dark) {
+  return `
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body,#root{width:100%;min-height:100vh;overflow-x:hidden}
-body{font-family:'Outfit',system-ui,sans-serif;font-size:14px;background:#D6E8F5;color:#1A2438;-webkit-font-smoothing:antialiased}
-::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:#E8EFF7}::-webkit-scrollbar-thumb{background:#B0BEC5;border-radius:3px}
-.db-root{width:100%;min-height:100vh;background:#D6E8F5}
-.db-admin{width:100%;background:#1E2B3A;border-bottom:1px solid #2D3E52;padding:8px 20px}
+body{font-family:'Outfit',system-ui,sans-serif;font-size:14px;background:${dark?"#0F1923":"#D6E8F5"};color:${dark?"#D0DCE8":"#1A2438"};-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:${dark?"#1A2838":"#E8EFF7"}}
+::-webkit-scrollbar-thumb{background:${dark?"#3A5070":"#B0BEC5"};border-radius:3px}
+.db-root{width:100%;min-height:100vh;background:${dark?"#0F1923":"#D6E8F5"}}
+.db-admin{width:100%;background:${dark?"#0A1420":"#1E2B3A"};border-bottom:1px solid ${dark?"#1E3048":"#2D3E52"};padding:8px 20px}
 .db-admin-inner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1600px;margin:0 auto}
 .db-main{max-width:1600px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px}
-.db-top-panel{background:white;border-radius:16px;box-shadow:0 2px 16px rgba(59,108,183,.08);padding:28px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;border:1px solid #D8E6F2;overflow:visible}
+.db-top-panel{background:${dark?"#131E2C":"white"};border-radius:16px;box-shadow:${dark?"0 2px 16px rgba(0,0,0,.3)":"0 2px 16px rgba(59,108,183,.08)"};padding:28px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;border:1px solid ${dark?"#1E3048":"#D8E6F2"};overflow:visible;transition:background .3s,border-color .3s}
 .db-radar-col{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:240px;flex-shrink:0}
-.db-divider{width:1px;background:linear-gradient(to bottom,transparent,#C8D8E8,transparent);align-self:stretch;flex-shrink:0}
+.db-divider{width:1px;background:linear-gradient(to bottom,transparent,${dark?"#2A3E56":"#C8D8E8"},transparent);align-self:stretch;flex-shrink:0}
 .db-charts-grid{flex:1;min-width:300px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 
-.chart-card{background:linear-gradient(145deg,#E8F1FB,#D4E6F4);border:1.5px solid #BDD0E8;border-radius:14px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;min-height:190px}
-.chart-card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#A8C4E044 1.2px,transparent 1.2px);background-size:16px 16px;pointer-events:none;opacity:.7}
-.chart-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(59,108,183,.13)}
-.chart-card-title{font-size:12px;font-weight:700;color:#2A3A4E;letter-spacing:.3px;position:relative;z-index:1}
+.chart-card{background:${dark?"linear-gradient(145deg,#162030,#1A2A3C)":"linear-gradient(145deg,#E8F1FB,#D4E6F4)"};border:1.5px solid ${dark?"#253545":"#BDD0E8"};border-radius:14px;padding:16px 14px 14px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;min-height:190px}
+.chart-card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,${dark?"#2A4060":"#A8C4E0"}44 1.2px,transparent 1.2px);background-size:16px 16px;pointer-events:none;opacity:.7}
+.chart-card:hover{transform:translateY(-2px);box-shadow:${dark?"0 8px 24px rgba(0,0,0,.4)":"0 8px 24px rgba(59,108,183,.13)"}}
+.chart-card-title{font-size:12px;font-weight:700;color:${dark?"#B0C8E0":"#2A3A4E"};letter-spacing:.3px;position:relative;z-index:1}
 
-.db-table-wrap{background:white;border-radius:16px;box-shadow:0 2px 16px rgba(59,108,183,.08);overflow:hidden;border:1px solid #D8E6F2}
-.db-table-controls{padding:14px 20px;border-bottom:2px solid #E8EEF7;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F7FAFE}
+.db-table-wrap{background:${dark?"#131E2C":"white"};border-radius:16px;box-shadow:${dark?"0 2px 16px rgba(0,0,0,.3)":"0 2px 16px rgba(59,108,183,.08)"};overflow:hidden;border:1px solid ${dark?"#1E3048":"#D8E6F2"};transition:background .3s}
+.db-table-controls{padding:14px 20px;border-bottom:2px solid ${dark?"#1E3048":"#E8EEF7"};display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:${dark?"#0F1923":"#F7FAFE"}}
 .db-table-scroll{overflow-x:auto;width:100%}
 .db-table{border-collapse:collapse;width:100%;font-size:11px;white-space:nowrap}
-.db-table th{border:1px solid #D0D8E4;padding:6px 8px;vertical-align:middle}
-.db-table td{border:1px solid #D8E2EC;padding:6px 8px;vertical-align:middle}
-.db-table tbody tr:nth-child(odd) td{background:#FFFFFF}
-.db-table tbody tr:nth-child(even) td{background:#F7FAFE}
-.db-table tbody tr:hover td{background:#EAF0F8 !important;cursor:pointer}
-.db-entity-cell{position:sticky;left:0;z-index:5;background:white;border-right:2px solid #C0CDD8 !important;color:#1A2438;white-space:nowrap;min-width:140px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
-.db-table tbody tr:nth-child(even) .db-entity-cell{background:#F7FAFE}
-.db-table tbody tr:hover .db-entity-cell{background:#EAF0F8 !important}
+.db-table th{border:1px solid ${dark?"#1E3048":"#D0D8E4"};padding:6px 8px;vertical-align:middle}
+.db-table td{border:1px solid ${dark?"#1A2E44":"#D8E2EC"};padding:6px 8px;vertical-align:middle}
+.db-table tbody tr:nth-child(odd) td{background:${dark?"#131E2C":"#FFFFFF"}}
+.db-table tbody tr:nth-child(even) td{background:${dark?"#0F1923":"#F7FAFE"}}
+.db-table tbody tr:hover td{background:${dark?"#1A2E44":"#EAF0F8"} !important;cursor:pointer}
+.db-entity-cell{position:sticky;left:0;z-index:5;background:${dark?"#131E2C":"white"};border-right:2px solid ${dark?"#253D58":"#C0CDD8"} !important;color:${dark?"#C0D4E8":"#1A2438"};white-space:nowrap;min-width:140px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.db-table tbody tr:nth-child(even) .db-entity-cell{background:${dark?"#0F1923":"#F7FAFE"}}
+.db-table tbody tr:hover .db-entity-cell{background:${dark?"#1A2E44":"#EAF0F8"} !important}
 .code-chip{display:inline-flex;align-items:center;justify-content:center;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:opacity .15s,transform .15s;border:1.5px solid transparent;letter-spacing:.3px}
 .code-chip:hover{opacity:.85;transform:scale(1.1)}
 .tooltip-wrap{position:relative;display:inline-flex;align-items:center}
-.tooltip-box{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1E2B3A;color:white;font-size:10px;font-family:'Outfit',sans-serif;padding:8px 11px;border-radius:8px;width:230px;white-space:normal;line-height:1.55;z-index:9999;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.28);opacity:0;transition:opacity .15s}
+.tooltip-box{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:${dark?"#0A1420":"#1E2B3A"};color:${dark?"#C8DCF0":"white"};font-size:10px;font-family:'Outfit',sans-serif;padding:8px 11px;border-radius:8px;width:230px;white-space:normal;line-height:1.55;z-index:9999;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.28);opacity:0;transition:opacity .15s;border:1px solid ${dark?"#2A4060":"transparent"}}
 .tooltip-wrap:hover .tooltip-box{opacity:1}
 .db-modal-backdrop{position:fixed;inset:0;background:rgba(20,28,40,.55);backdrop-filter:blur(5px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.db-modal{background:white;border-radius:16px;box-shadow:0 24px 64px rgba(20,28,40,.22);width:100%;max-width:740px;max-height:90vh;overflow-y:auto}
-.db-modal-header{padding:18px 24px;border-bottom:2px solid #EEF2F8;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;z-index:10}
+.db-modal{background:${dark?"#131E2C":"white"};border-radius:16px;box-shadow:0 24px 64px rgba(20,28,40,.22);width:100%;max-width:740px;max-height:90vh;overflow-y:auto}
+.db-modal-header{padding:18px 24px;border-bottom:2px solid ${dark?"#1E3048":"#EEF2F8"};display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:${dark?"#131E2C":"white"};z-index:10}
 .ind-panel-backdrop{position:fixed;inset:0;background:rgba(20,28,40,.5);backdrop-filter:blur(5px);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.ind-panel{background:white;border-radius:16px;box-shadow:0 24px 64px rgba(20,28,40,.22);width:100%;max-width:900px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
-.ind-panel-header{padding:18px 24px;border-bottom:2px solid #EEF2F8;display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0}
+.ind-panel{background:${dark?"#131E2C":"white"};border-radius:16px;box-shadow:0 24px 64px rgba(20,28,40,.22);width:100%;max-width:900px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.ind-panel-header{padding:18px 24px;border-bottom:2px solid ${dark?"#1E3048":"#EEF2F8"};display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0}
 .ind-panel-body{overflow-y:auto;flex:1}
-input[type="text"],select{border:1.5px solid #C8D8E8;border-radius:8px;padding:6px 12px;font-size:13px;outline:none;background:white;font-family:'Outfit',sans-serif;color:#1A2438}
+input[type="text"],select{border:1.5px solid ${dark?"#2A3E56":"#C8D8E8"};border-radius:8px;padding:6px 12px;font-size:13px;outline:none;background:${dark?"#0F1923":"white"};font-family:'Outfit',sans-serif;color:${dark?"#C0D4E8":"#1A2438"}}
 input:focus,select:focus{border-color:#3B6CB7;box-shadow:0 0 0 3px rgba(59,108,183,.12)}
 button{cursor:pointer;border:none;outline:none}
-.upload-zone{flex:1 1 200px;max-width:420px;border:2px dashed #3A4E64;border-radius:10px;padding:6px 16px;text-align:center;cursor:pointer;color:#7A8DA6;font-size:13px;transition:all .2s;font-family:'Outfit',sans-serif}
+.upload-zone{flex:1 1 200px;max-width:420px;border:2px dashed ${dark?"#2A3E56":"#3A4E64"};border-radius:10px;padding:6px 16px;text-align:center;cursor:pointer;color:${dark?"#5A7A9A":"#7A8DA6"};font-size:13px;transition:all .2s;font-family:'Outfit',sans-serif}
 .upload-zone:hover,.upload-zone.drag{border-color:#3B6CB7;color:#3B6CB7;background:rgba(59,108,183,.06)}
 .db-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;text-align:center}
 @media(max-width:900px){.db-charts-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.db-top-panel{flex-direction:column}.db-divider{width:100%;height:1px}.db-charts-grid{grid-template-columns:1fr}}
 `;
+}
 
-function InfoTooltip({ code }) {
+function InfoTooltip({ code, dark }) {
   const desc = CODE_DESC[code];
   if (!desc) return null;
   return (
@@ -289,7 +294,11 @@ function InfoTooltip({ code }) {
   );
 }
 
-function RadarChart({ indicatorData, totalCount, size=200 }) {
+// ─── RADAR CHART WITH TOOLTIPS ───────────────────────────────────────────────
+function RadarChart({ indicatorData, totalCount, size=200, dark }) {
+  const [hoveredCode, setHoveredCode] = useState(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+
   const PAD=70, svgW=size+PAD*2, svgH=size+PAD*2, cx=svgW/2, cy=svgH/2, maxR=size/2;
   const codes=Object.keys(indicatorData||[]);
   const n=codes.length;
@@ -297,7 +306,10 @@ function RadarChart({ indicatorData, totalCount, size=200 }) {
   const angles=codes.map((_,i)=>(i/n)*2*Math.PI-Math.PI/2);
   const pt=(a,r)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
   const levels=[1,.75,.5,.25];
-  const fills=["#E0E8F2","#E8EEF8","#EFF4FA","#F5F8FC"];
+  const fills = dark
+    ? ["#1A2A3C","#162030","#121A28","#0E1520"]
+    : ["#E0E8F2","#E8EEF8","#EFF4FA","#F5F8FC"];
+  const gridStroke = dark ? "#253545" : "#C8D4E0";
   const dc={C:DCFG.CONTEXTO.color,D:DCFG.DATOS.color,I:DCFG.IMPACTO.color,U:DCFG.USO.color};
   const dpts=codes.map((code,i)=>{ const v=Math.min(Math.max((indicatorData[code]??0)/100,0),1); return pt(angles[i],maxR*v); });
 
@@ -312,41 +324,130 @@ function RadarChart({ indicatorData, totalCount, size=200 }) {
     const midIdx = idxs[Math.floor(idxs.length/2)];
     const [lx,ly] = pt(angles[midIdx], domainLabelR);
     const fullName = {C:"CONTEXTO",D:"DATOS",I:"IMPACTO",U:"USO"}[key]||key;
-    return { key, fullName, lx, ly };
+    // Push IMPACTO label up ~38px to avoid overlapping indicator labels
+    const lyAdjusted = key === "I" ? ly - 38 : ly;
+    return { key, fullName, lx, ly: lyAdjusted };
   });
 
+  const hoveredDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
+
   return (
-    <svg width={svgW} height={svgH} viewBox={`0 0 ${svgW} ${svgH}`} style={{ overflow:"visible",background:"white",borderRadius:8 }}>
-      {levels.map((lv,i)=><polygon key={lv} points={angles.map(a=>pt(a,maxR*lv)).map(([x,y])=>`${x},${y}`).join(" ")} fill={fills[i]} stroke="#C8D4E0" strokeWidth=".7"/>)}
-      {angles.map((a,i)=>{const[ex,ey]=pt(a,maxR);return<line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke="#C8D4E0" strokeWidth=".7"/>;})}
-      <polygon points={dpts.map(([x,y])=>`${x},${y}`).join(" ")} fill="rgba(59,108,183,0.07)" stroke="#3B6CB7" strokeWidth="1.6" strokeLinejoin="round" strokeDasharray="4 2"/>
-      {codes.map((code,i)=>{const[px,py]=dpts[i];return<circle key={code} cx={px} cy={py} r="4" fill={dc[code[0]]||"#3B6CB7"} stroke="white" strokeWidth="1.5"/>;  })}
-      {codes.map((code,i)=>{
-        const lR=maxR+26,[lx,ly]=pt(angles[i],lR);
-        let anchor="middle"; if(lx<cx-8)anchor="end"; if(lx>cx+8)anchor="start";
-        return(
-          <g key={code}>
-            <text x={lx} y={ly-3} textAnchor={anchor} fontSize="8" fontWeight="700" fill={dc[code[0]]||"#3B6CB7"} fontFamily="'Outfit',sans-serif">{code}</text>
-            <text x={lx} y={ly+9} textAnchor={anchor} fontSize="9" fontWeight="600" fill="#445566" fontFamily="'JetBrains Mono',monospace">{indicatorData[code]!=null?`${indicatorData[code].toFixed(1)}%`:"—"}</text>
-          </g>
-        );
-      })}
-      {domainLabels.map(({key,fullName,lx,ly})=>{
-        const color=dc[key]||"#3B6CB7";
-        let anchor="middle"; if(lx<cx-10)anchor="end"; if(lx>cx+10)anchor="start";
-        return(
-          <g key={key}>
-            <rect x={anchor==="end"?lx-50:anchor==="start"?lx:lx-25} y={ly-11} width={50} height={14} rx={3} fill={color} opacity=".15"/>
-            <text x={lx} y={ly} textAnchor={anchor} fontSize="8.5" fontWeight="800" fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">{fullName}</text>
-          </g>
-        );
-      })}
-      <text x={svgW/2} y={14} textAnchor="middle" fontSize="11" fontWeight="600" fill="#5A6A7A" fontFamily="'Outfit',sans-serif">Indicadores ({totalCount} inst.)</text>
-    </svg>
+    <div style={{ position:"relative", display:"inline-flex", flexDirection:"column", alignItems:"center" }}>
+      <svg
+        width={svgW} height={svgH}
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        style={{ overflow:"visible", background: dark ? "#131E2C" : "white", borderRadius:8 }}
+      >
+        {levels.map((lv,i)=>(
+          <polygon key={lv}
+            points={angles.map(a=>pt(a,maxR*lv)).map(([x,y])=>`${x},${y}`).join(" ")}
+            fill={fills[i]} stroke={gridStroke} strokeWidth=".7"
+          />
+        ))}
+        {angles.map((a,i)=>{const[ex,ey]=pt(a,maxR);return<line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7"/>;})}
+        <polygon
+          points={dpts.map(([x,y])=>`${x},${y}`).join(" ")}
+          fill="rgba(59,108,183,0.07)" stroke="#3B6CB7" strokeWidth="1.6"
+          strokeLinejoin="round" strokeDasharray="4 2"
+        />
+        {/* Radar data points with hover */}
+        {codes.map((code,i)=>{
+          const[px,py]=dpts[i];
+          const isHov = hoveredCode === code;
+          return (
+            <circle key={code} cx={px} cy={py} r={isHov ? 6 : 4}
+              fill={dc[code[0]]||"#3B6CB7"} stroke="white" strokeWidth="1.5"
+              style={{ cursor:"pointer", transition:"r .15s" }}
+              onMouseEnter={() => { setHoveredCode(code); setTooltipPos({x:px, y:py}); }}
+              onMouseLeave={() => setHoveredCode(null)}
+            />
+          );
+        })}
+        {/* Labels */}
+        {codes.map((code,i)=>{
+          const lR=maxR+26,[lx,ly]=pt(angles[i],lR);
+          let anchor="middle"; if(lx<cx-8)anchor="end"; if(lx>cx+8)anchor="start";
+          const isHov = hoveredCode === code;
+          return(
+            <g key={code}
+              style={{ cursor:"pointer" }}
+              onMouseEnter={()=>{ setHoveredCode(code); setTooltipPos({x:lx,y:ly}); }}
+              onMouseLeave={()=>setHoveredCode(null)}
+            >
+              {/* Highlight bg on hover */}
+              {isHov && (
+                <rect
+                  x={anchor==="end"?lx-62:anchor==="start"?lx-2:lx-32}
+                  y={ly-14} width={64} height={28} rx={4}
+                  fill={dc[code[0]]||"#3B6CB7"} opacity=".15"
+                />
+              )}
+              <text x={lx} y={ly-3} textAnchor={anchor} fontSize={isHov?"9":"8"} fontWeight="700"
+                fill={dc[code[0]]||"#3B6CB7"} fontFamily="'Outfit',sans-serif">{code}</text>
+              <text x={lx} y={ly+9} textAnchor={anchor} fontSize="9" fontWeight="600"
+                fill={dark?"#8AAAC0":"#445566"} fontFamily="'JetBrains Mono',monospace">
+                {indicatorData[code]!=null?`${indicatorData[code].toFixed(1)}%`:"—"}
+              </text>
+              {/* Small "i" badge for indicators that have a description */}
+              {CODE_DESC[code] && (
+                <g transform={`translate(${anchor==="end"?lx-54:anchor==="start"?lx+38:lx+22},${ly-8})`}>
+                  <circle r="5" fill="#3B6CB7" opacity=".9"/>
+                  <text textAnchor="middle" dominantBaseline="central" fontSize="7" fontWeight="800"
+                    fill="white" fontFamily="'Outfit',sans-serif">i</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {domainLabels.map(({key,fullName,lx,ly})=>{
+          const color=dc[key]||"#3B6CB7";
+          let anchor="middle"; if(lx<cx-10)anchor="end"; if(lx>cx+10)anchor="start";
+          return(
+            <g key={key}>
+              <rect x={anchor==="end"?lx-50:anchor==="start"?lx:lx-25} y={ly-11} width={50} height={14} rx={3} fill={color} opacity=".15"/>
+              <text x={lx} y={ly} textAnchor={anchor} fontSize="8.5" fontWeight="800"
+                fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">{fullName}</text>
+            </g>
+          );
+        })}
+        <text x={svgW/2} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
+          fill={dark?"#6A8AA0":"#5A6A7A"} fontFamily="'Outfit',sans-serif">
+          Indicadores ({totalCount} inst.)
+        </text>
+      </svg>
+
+      {/* Floating tooltip for hovered indicator */}
+      {hoveredCode && hoveredDesc && (
+        <div style={{
+          position:"absolute",
+          bottom: -6,
+          left: "50%",
+          transform: "translateX(-50%) translateY(100%)",
+          background: dark ? "#0A1420" : "#1E2B3A",
+          color: dark ? "#C8DCF0" : "white",
+          fontSize: 10,
+          fontFamily: "'Outfit',sans-serif",
+          padding: "8px 12px",
+          borderRadius: 8,
+          width: 240,
+          lineHeight: 1.55,
+          zIndex: 9999,
+          pointerEvents: "none",
+          boxShadow: "0 4px 20px rgba(0,0,0,.35)",
+          border: `1px solid ${dark?"#2A4060":"rgba(255,255,255,.1)"}`,
+          whiteSpace: "normal",
+        }}>
+          <div style={{ fontFamily:"'JetBrains Mono',monospace", fontWeight:700, fontSize:11, color: dc[hoveredCode[0]] || "#3B6CB7", marginBottom:4 }}>
+            {hoveredCode}
+          </div>
+          {hoveredDesc}
+        </div>
+      )}
+    </div>
   );
 }
 
-function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", siNames=null }) {
+function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", siNames=null, dark }) {
   const [hovered, setHovered] = useState(null);
   const [popup, setPopup] = useState(false);
   const R=54, sw=14, cx=90, cy=78;
@@ -366,6 +467,9 @@ function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7",
   const OR = R + sw/2 + 2;
   const yesNames = siNames ? siNames.siList : null;
   const canClick = siNames !== null && yesNames && yesNames.length > 0;
+  const trackColor = dark ? "#1E3048" : "#C8DCF0";
+  const textColor = dark ? "#8AAAC0" : "#353535";
+  const numColor = dark ? (hovered==="no"?c2:c1) : (hovered==="no"?c2:c1);
 
   return (
     <div className="chart-card"
@@ -373,20 +477,20 @@ function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7",
       onClick={()=>canClick&&setPopup(true)}>
       <div className="chart-card-title" style={{ display:"flex",justifyContent:"space-between",alignItems:"center" }}>
         <span>{title}</span>
-        {canClick && <span style={{ fontSize:8.5,color:"#363636",fontWeight:400 }}>Ver lista →</span>}
+        {canClick && <span style={{ fontSize:8.5,color:dark?"#5A7A9A":"#363636",fontWeight:400 }}>Ver lista →</span>}
       </div>
       <div style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",zIndex:1 }}>
         <svg width={180} height={90} viewBox="0 0 180 90" style={{ overflow:"visible" }}>
-          <path d={arc(0,180,OR)} fill="none" stroke="#C8DCF0" strokeWidth={sw+3} strokeLinecap="round"/>
-          <path d={arc(0,180,OR)} fill="none" stroke="#D8E8F4" strokeWidth={sw} strokeLinecap="round"/>
+          <path d={arc(0,180,OR)} fill="none" stroke={trackColor} strokeWidth={sw+3} strokeLinecap="round"/>
+          <path d={arc(0,180,OR)} fill="none" stroke={dark?"#253A50":"#D8E8F4"} strokeWidth={sw} strokeLinecap="round"/>
           {dSi>0&&<path d={arc(0,dSi,OR)} fill="none" stroke={c1} strokeWidth={sw} strokeLinecap="round"
             onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}/>}
           {dNo>0&&<path d={arc(dSi,dSi+dNo,OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
             onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}/>}
-          <text x={cx} y={cy-8} textAnchor="middle" fontSize="9" fill="#353535" fontFamily="'Outfit',sans-serif">
+          <text x={cx} y={cy-10} textAnchor="middle" fontSize="9" fill={textColor} fontFamily="'Outfit',sans-serif">
             {hovered==="si" ? labelSi : hovered==="no" ? labelNo : "Cumplen"}
           </text>
-          <text x={cx} y={cy+12} textAnchor="middle" fontSize="24" fontWeight="800" fill={hovered==="no"?c2:c1} fontFamily="'JetBrains Mono',monospace">
+          <text x={cx} y={cy+12} textAnchor="middle" fontSize="24" fontWeight="800" fill={numColor} fontFamily="'JetBrains Mono',monospace">
             {hovered==="si" ? `${siPct}%` : hovered==="no" ? `${noPct}%` : valueSi}
           </text>
         </svg>
@@ -394,19 +498,17 @@ function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7",
           <div onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}
             style={{ display:"flex",alignItems:"center",gap:5 }}>
             <div style={{ width:8,height:8,borderRadius:"50%",background:c1,flexShrink:0 }}/>
-            <span style={{ fontSize:9.5,color:"#5A6A7A",lineHeight:1.3 }}>{labelSi} <strong style={{color:c1}}>{siPct}%</strong></span>
+            <span style={{ fontSize:9.5,color:dark?"#7A9AB8":"#5A6A7A",lineHeight:1.3 }}>{labelSi} <strong style={{color:c1}}>{siPct}%</strong></span>
           </div>
           <div onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}
             style={{ display:"flex",alignItems:"center",gap:5 }}>
             <div style={{ width:8,height:8,borderRadius:"50%",background:c2,flexShrink:0 }}/>
-            <span style={{ fontSize:9.5,color:"#5A6A7A",lineHeight:1.3 }}>{labelNo} <strong style={{color:c2}}>{noPct}%</strong></span>
+            <span style={{ fontSize:9.5,color:dark?"#7A9AB8":"#5A6A7A",lineHeight:1.3 }}>{labelNo} <strong style={{color:c2}}>{noPct}%</strong></span>
           </div>
         </div>
       </div>
-
-      {/* Popup lista de instituciones que SÍ cumplen */}
       {popup && canClick && (
-        <div style={{ position:"absolute",inset:0,background:"white",borderRadius:14,zIndex:30,display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 8px 32px rgba(20,30,60,.18)",border:`2px solid ${c1}` }}
+        <div style={{ position:"absolute",inset:0,background:dark?"#131E2C":"white",borderRadius:14,zIndex:30,display:"flex",flexDirection:"column",overflow:"hidden",boxShadow:"0 8px 32px rgba(20,30,60,.18)",border:`2px solid ${c1}` }}
           onClick={e=>e.stopPropagation()}>
           <div style={{ padding:"10px 14px",background:c1,display:"flex",justifyContent:"space-between",alignItems:"center",flexShrink:0 }}>
             <div>
@@ -417,7 +519,7 @@ function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7",
           </div>
           <div style={{ overflowY:"auto",flex:1,padding:"6px 0" }}>
             {yesNames.map((name,i)=>(
-              <div key={i} style={{ padding:"5px 14px",fontSize:10,color:"#2A3A4E",borderBottom:"1px solid #F0F4FA",display:"flex",alignItems:"center",gap:6 }}>
+              <div key={i} style={{ padding:"5px 14px",fontSize:10,color:dark?"#A0C0D8":"#2A3A4E",borderBottom:`1px solid ${dark?"#1A2C40":"#F0F4FA"}`,display:"flex",alignItems:"center",gap:6 }}>
                 <div style={{ width:6,height:6,borderRadius:"50%",background:c1,flexShrink:0 }}/>
                 <a href={getInstLink(name)} target="_blank" rel="noopener noreferrer" style={{ color:"#3B6CB7",textDecoration:"none" }} onClick={e=>e.stopPropagation()}>{name}</a>
               </div>
@@ -450,7 +552,7 @@ const DOMAIN_CHART_LABELS = {
   "I-004": "Quejas Recibidas",
 };
 
-function DomainGaugeChart({ domain, dash }) {
+function DomainGaugeChart({ domain, dash, dark }) {
   const cfg = DCFG[domain];
   const { entities, indicators, radarIndicatorGlobal } = dash;
   const domInds = indicators.filter(i => i.domain === domain);
@@ -505,34 +607,35 @@ function DomainGaugeChart({ domain, dash }) {
       c1={cfg.color}
       c2="#F78614"
       siNames={{ siList, noList }}
+      dark={dark}
     />
   );
 }
 
-function HorizontalGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614" }) {
+function HorizontalGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", dark }) {
   const [hovered, setHovered] = useState(null);
   const tot = total > 0 ? total : 1;
   const siPct = Math.round((valueSi / tot) * 100);
   const noPct = 100 - siPct;
   const valueNo = total - valueSi;
   return (
-    <div style={{ background:"linear-gradient(145deg,#E8F1FB,#D4E6F4)", border:"1.5px solid #BDD0E8", borderRadius:14, padding:"14px 18px", display:"flex", flexDirection:"column", gap:8, position:"relative", overflow:"hidden" }}>
-      <div style={{ position:"absolute",inset:0,backgroundImage:"radial-gradient(circle,#A8C4E044 1.2px,transparent 1.2px)",backgroundSize:"16px 16px",pointerEvents:"none",opacity:.6 }}/>
-      <div style={{ fontSize:12,fontWeight:700,color:"#2A3A4E",position:"relative",zIndex:1 }}>{title}</div>
+    <div style={{ background:dark?"linear-gradient(145deg,#162030,#1A2A3C)":"linear-gradient(145deg,#E8F1FB,#D4E6F4)", border:`1.5px solid ${dark?"#253545":"#BDD0E8"}`, borderRadius:14, padding:"14px 18px", display:"flex", flexDirection:"column", gap:8, position:"relative", overflow:"hidden" }}>
+      <div style={{ position:"absolute",inset:0,backgroundImage:`radial-gradient(circle,${dark?"#2A4060":"#A8C4E0"}44 1.2px,transparent 1.2px)`,backgroundSize:"16px 16px",pointerEvents:"none",opacity:.6 }}/>
+      <div style={{ fontSize:12,fontWeight:700,color:dark?"#B0C8E0":"#2A3A4E",position:"relative",zIndex:1 }}>{title}</div>
       <div style={{ position:"relative",zIndex:1 }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5 }}>
-          <span style={{ fontSize:10,color:"#5A6A7A" }}>
+          <span style={{ fontSize:10,color:dark?"#7A9AB8":"#5A6A7A" }}>
             {hovered==="si"
               ? <><strong style={{color:c1}}>{labelSi}</strong> — {valueSi} inst.</>
               : hovered==="no"
                 ? <><strong style={{color:c2}}>{labelNo}</strong> — {valueNo} inst.</>
-                : <span><strong style={{color:c1}}>{valueSi}</strong> de <strong style={{color:"#1A2438"}}>{total}</strong> instituciones</span>}
+                : <span><strong style={{color:c1}}>{valueSi}</strong> de <strong style={{color:dark?"#C0D4E8":"#1A2438"}}>{total}</strong> instituciones</span>}
           </span>
           <span style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:12,fontWeight:800,color:hovered==="si"?c1:hovered==="no"?c2:c1 }}>
             {hovered==="no" ? `${noPct}%` : `${siPct}%`}
           </span>
         </div>
-        <div style={{ height:10,background:"#C8DCF0",borderRadius:5,overflow:"hidden",cursor:"pointer" }}>
+        <div style={{ height:10,background:dark?"#1E3048":"#C8DCF0",borderRadius:5,overflow:"hidden",cursor:"pointer" }}>
           <div style={{ display:"flex",height:"100%" }}>
             <div style={{ width:`${siPct}%`,background:c1,transition:"width .5s ease",minWidth:siPct>0?2:0 }}
               onMouseEnter={()=>setHovered("si")} onMouseLeave={()=>setHovered(null)}/>
@@ -543,11 +646,11 @@ function HorizontalGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B
         <div style={{ display:"flex",justifyContent:"space-between",marginTop:5 }}>
           <div style={{ display:"flex",alignItems:"center",gap:4 }}>
             <div style={{ width:7,height:7,borderRadius:"50%",background:c1,flexShrink:0 }}/>
-            <span style={{ fontSize:9,color:"#5A6A7A" }}>{labelSi} <strong style={{color:c1}}>{siPct}%</strong></span>
+            <span style={{ fontSize:9,color:dark?"#7A9AB8":"#5A6A7A" }}>{labelSi} <strong style={{color:c1}}>{siPct}%</strong></span>
           </div>
           <div style={{ display:"flex",alignItems:"center",gap:4 }}>
             <div style={{ width:7,height:7,borderRadius:"50%",background:c2,flexShrink:0 }}/>
-            <span style={{ fontSize:9,color:"#5A6A7A" }}>{labelNo} <strong style={{color:c2}}>{noPct}%</strong></span>
+            <span style={{ fontSize:9,color:dark?"#7A9AB8":"#5A6A7A" }}>{labelNo} <strong style={{color:c2}}>{noPct}%</strong></span>
           </div>
         </div>
       </div>
@@ -555,95 +658,568 @@ function HorizontalGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B
   );
 }
 
-function GAHorizontalCard() {
+// ════════════════════════════════════════════════════════════════════════════
+// SECCIÓN PORTAL DATOS ABIERTOS — live CKAN + GA placeholder
+// ════════════════════════════════════════════════════════════════════════════
+const PORTAL_URL = "https://datosabiertos.presidencia.gob.ec";
+const PROXY      = "https://corsproxy.io/?";
+const ckanURL    = (path) => PROXY + encodeURIComponent(PORTAL_URL + path);
+
+// ── Hook: fetch CKAN data once, share across cards ──────────────────────────
+function useCKANData() {
+  const [state, setState] = useState({ loading:true, error:false, data:null });
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      try {
+        // Fetch in parallel: package_search (total + recent), group_list, org_list
+        const [pkgRecent, pkgTotal, grpRes, orgRes] = await Promise.all([
+          fetch(ckanURL("/api/3/action/package_search?rows=5&sort=metadata_modified+desc"),
+            { signal: AbortSignal.timeout(9000) }).catch(() => null),
+          fetch(ckanURL("/api/3/action/package_search?rows=0&facet=true&facet.field=[%22groups%22,%22res_format%22]&facet.limit=8"),
+            { signal: AbortSignal.timeout(9000) }).catch(() => null),
+          fetch(ckanURL("/api/3/action/group_list?all_fields=true&limit=8"),
+            { signal: AbortSignal.timeout(9000) }).catch(() => null),
+          fetch(ckanURL("/api/3/action/organization_list?all_fields=true&limit=6&sort=package_count+desc"),
+            { signal: AbortSignal.timeout(9000) }).catch(() => null),
+        ]);
+
+        if (cancelled) return;
+
+        let total = null, recent = [], groups = [], orgs = [], formats = [];
+
+        // Parse package_search for recent datasets
+        if (pkgRecent?.ok) {
+          const j = await pkgRecent.json().catch(() => null);
+          if (j?.result) {
+            total = j.result.count ?? null;
+            recent = (j.result.results || []).map(d => ({
+              title:     d.title || d.name,
+              org:       d.organization?.title || d.organization?.name || "—",
+              modified:  d.metadata_modified?.slice(0, 10) || "—",
+              resources: d.num_resources || 0,
+              url:       PORTAL_URL + "/dataset/" + d.name,
+              format:    d.resources?.[0]?.format || "—",
+            }));
+          }
+        }
+
+        // Parse totals from second search
+        if (pkgTotal?.ok) {
+          const j = await pkgTotal.json().catch(() => null);
+          if (j?.result) {
+            if (total === null) total = j.result.count;
+            const facets = j.result.search_facets || {};
+            if (facets.groups?.items) {
+              formats = (facets.res_format?.items || [])
+                .sort((a,b) => b.count - a.count).slice(0, 6);
+            }
+          }
+        }
+
+        // Parse groups (themes)
+        if (grpRes?.ok) {
+          const j = await grpRes.json().catch(() => null);
+          if (j?.result && Array.isArray(j.result)) {
+            groups = j.result
+              .filter(g => (g.package_count || 0) > 0)
+              .map(g => ({ name: g.display_name || g.title || g.name, count: g.package_count || 0 }))
+              .sort((a,b) => b.count - a.count)
+              .slice(0, 7);
+          }
+        }
+
+        // Parse top orgs
+        if (orgRes?.ok) {
+          const j = await orgRes.json().catch(() => null);
+          if (j?.result && Array.isArray(j.result)) {
+            orgs = j.result
+              .filter(o => (o.package_count || 0) > 0)
+              .map(o => ({ name: o.display_name || o.title || o.name, count: o.package_count || 0 }))
+              .sort((a,b) => b.count - a.count)
+              .slice(0, 6);
+          }
+        }
+
+        if (!cancelled) {
+          if (total !== null || recent.length || groups.length) {
+            setState({ loading:false, error:false, data:{ total, recent, groups, orgs, formats } });
+          } else {
+            setState({ loading:false, error:true, data:null });
+          }
+        }
+      } catch {
+        if (!cancelled) setState({ loading:false, error:true, data:null });
+      }
+    };
+    run();
+    return () => { cancelled = true; };
+  }, []);
+
+  return state;
+}
+
+// ── Shared skeleton ──────────────────────────────────────────────────────────
+function Skel({ w="100%", h=10, dark }) {
+  return <div style={{ height:h, width:w, borderRadius:4,
+    background:dark?"#1E3048":"#D8E8F4",
+    animation:"ckPulse 1.4s ease-in-out infinite" }}/>;
+}
+
+// ── Shared card shell ────────────────────────────────────────────────────────
+function PortalCard({ dark, children, title, badge }) {
+  const bg  = dark ? "linear-gradient(145deg,#152030,#192840)" : "linear-gradient(145deg,#EBF3FC,#D8EAF7)";
+  const bdr = dark ? "#253545" : "#B8D0E8";
+  const dot = dark ? "#253545" : "#A8C4E0";
+  const ttl = dark ? "#B0C8E0" : "#2A3A4E";
   return (
-    <div style={{ background:"linear-gradient(145deg,#E8F1FB,#D4E6F4)", border:"1.5px solid #BDD0E8", borderRadius:14, padding:"14px 18px", display:"flex", flexDirection:"column", gap:8, position:"relative", overflow:"hidden" }}>
-      <div style={{ position:"absolute",inset:0,backgroundImage:"radial-gradient(circle,#A8C4E044 1.2px,transparent 1.2px)",backgroundSize:"16px 16px",pointerEvents:"none",opacity:.6 }}/>
-      <div style={{ fontSize:12,fontWeight:700,color:"#2A3A4E",position:"relative",zIndex:1 }}>Visitas al Portal · Google Analytics</div>
-      <div style={{ position:"relative",zIndex:1,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flex:1 }}>
-        <div style={{ fontSize:10,color:"#6A7A8A",lineHeight:1.5,flex:1 }}>
-          Integración con GA4 planificada. Se mostrará el número de visitas, sesiones activas y páginas más visitadas.
+    <div style={{ background:bg, border:`1.5px solid ${bdr}`, borderRadius:14,
+      padding:"14px 16px", display:"flex", flexDirection:"column", gap:8,
+      position:"relative", overflow:"hidden", minHeight:200 }}>
+      <style>{`@keyframes ckPulse{0%,100%{opacity:.4}50%{opacity:1}}`}</style>
+      <div style={{ position:"absolute",inset:0,
+        backgroundImage:`radial-gradient(circle,${dot}44 1.2px,transparent 1.2px)`,
+        backgroundSize:"16px 16px",pointerEvents:"none",opacity:.55 }}/>
+      <div style={{ position:"relative",zIndex:1,display:"flex",justifyContent:"space-between",alignItems:"center" }}>
+        <div style={{ fontSize:11,fontWeight:700,color:ttl }}>{title}</div>
+        {badge}
+      </div>
+      <div style={{ position:"relative",zIndex:1,flex:1,display:"flex",flexDirection:"column",gap:6 }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Card 1: Últimas publicaciones (live) ─────────────────────────────────────
+function CKANRecentCard({ ckan, dark }) {
+  const { loading, error, data } = ckan;
+  const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
+  const numClr = dark ? "#C8E0F4" : "#1A2438";
+  const rowBg  = dark ? "rgba(255,255,255,.03)" : "rgba(255,255,255,.6)";
+  const rowBdr = dark ? "#1E3048" : "#D0E0F0";
+
+  const LiveBadge = () => (
+    <div style={{ display:"flex",alignItems:"center",gap:5,
+      background:dark?"#0D2318":"#E6F9F0",borderRadius:20,padding:"2px 8px" }}>
+      <div style={{ width:6,height:6,borderRadius:"50%",background:"#4EB2AE",
+        boxShadow:"0 0 0 2px rgba(78,178,174,.3)",
+        animation:"livePing 2s ease-in-out infinite" }}/>
+      <style>{`@keyframes livePing{0%,100%{opacity:1}50%{opacity:.4}}`}</style>
+      <span style={{ fontSize:8,fontWeight:700,color:"#4EB2AE",letterSpacing:.5 }}>EN VIVO</span>
+    </div>
+  );
+
+  const badge = <div style={{ display:"flex",alignItems:"center",gap:6 }}>
+    <LiveBadge/>
+    <a href={PORTAL_URL+"/dataset"} target="_blank" rel="noopener noreferrer"
+      style={{ fontSize:8,color:"#3B6CB7",background:dark?"#162848":"#E0EBF8",
+        borderRadius:4,padding:"2px 6px",textDecoration:"none",fontFamily:"'JetBrains Mono',monospace" }}>
+      ↗ ver todos
+    </a>
+  </div>;
+
+  return (
+    <PortalCard dark={dark} title="Últimas publicaciones" badge={badge}>
+      {loading && [1,2,3].map(i => (
+        <div key={i} style={{ padding:"8px 10px",borderRadius:8,background:rowBg,border:`1px solid ${rowBdr}`,display:"flex",flexDirection:"column",gap:4 }}>
+          <Skel w="75%" h={9} dark={dark}/><Skel w="45%" h={7} dark={dark}/>
         </div>
-        <div style={{ textAlign:"center",flexShrink:0 }}>
-          <div style={{ fontSize:9,color:"#5A6A7A",marginBottom:2 }}>Tag configurado</div>
-          <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:"#3B6CB7",background:"#E0EBF8",borderRadius:5,padding:"3px 8px" }}>G-983H1L4B69</div>
+      ))}
+      {error && (
+        <div style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,textAlign:"center" }}>
+          <div style={{ fontSize:22 }}>🔌</div>
+          <div style={{ fontSize:10,color:lblClr,lineHeight:1.5 }}>API no disponible<br/>(CORS bloqueado)</div>
+          <a href={PORTAL_URL+"/dataset"} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize:10,color:"#3B6CB7",textDecoration:"none",
+              background:dark?"#162848":"#EAF2FC",borderRadius:6,padding:"4px 10px",
+              border:`1px solid ${dark?"#253545":"#C8DDF4"}` }}>
+            Ver portal directamente ↗
+          </a>
+        </div>
+      )}
+      {!loading && !error && data && data.recent.slice(0,3).map((d,i) => (
+        <a key={i} href={d.url} target="_blank" rel="noopener noreferrer"
+          style={{ padding:"7px 10px",borderRadius:8,background:rowBg,border:`1px solid ${rowBdr}`,
+            textDecoration:"none",display:"flex",flexDirection:"column",gap:3,
+            transition:"background .15s" }}
+          onMouseEnter={e=>e.currentTarget.style.background=dark?"rgba(59,108,183,.12)":"rgba(59,108,183,.07)"}
+          onMouseLeave={e=>e.currentTarget.style.background=rowBg}>
+          <div style={{ fontSize:10,fontWeight:600,color:dark?"#A8C8E4":"#1A2438",
+            overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap" }}
+            title={d.title}>{d.title}</div>
+          <div style={{ display:"flex",gap:8,alignItems:"center" }}>
+            <span style={{ fontSize:8,color:lblClr,overflow:"hidden",textOverflow:"ellipsis",
+              whiteSpace:"nowrap",maxWidth:120 }}>{d.org}</span>
+            <span style={{ fontSize:7.5,color:dark?"#3A5A70":"#A0B4C8",marginLeft:"auto",flexShrink:0 }}>{d.modified}</span>
+            {d.format && d.format !== "—" && (
+              <span style={{ fontSize:7,fontWeight:700,color:"#3B8FA8",
+                background:dark?"#0D2030":"#E0F2F8",borderRadius:3,padding:"1px 4px",flexShrink:0 }}>
+                {d.format}
+              </span>
+            )}
+          </div>
+        </a>
+      ))}
+      {!loading && !error && data && data.total !== null && (
+        <div style={{ fontSize:9,color:dark?"#3A5A70":"#9EB4C8",textAlign:"right",marginTop:"auto" }}>
+          {data.total.toLocaleString("es-EC")} conjuntos totales en el portal
+        </div>
+      )}
+    </PortalCard>
+  );
+}
+
+// ── Card 2: Conjuntos por temática (live bar chart) ──────────────────────────
+function CKANGroupsCard({ ckan, dark }) {
+  const { loading, error, data } = ckan;
+  const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
+  const numClr = dark ? "#C8E0F4" : "#1A2438";
+  const barBg  = dark ? "#1E3048" : "#D0E4F4";
+  const BAR_COLORS = ["#3B6CB7","#3B8FA8","#5B7FA6","#4EB2AE","#C0582A","#4E7AB2","#3B8FA8"];
+  const [hov, setHov] = useState(null);
+
+  const badge = <a href={PORTAL_URL+"/group"} target="_blank" rel="noopener noreferrer"
+    style={{ fontSize:8,color:"#3B6CB7",background:dark?"#162848":"#E0EBF8",
+      borderRadius:4,padding:"2px 6px",textDecoration:"none",fontFamily:"'JetBrains Mono',monospace" }}>
+    ↗ grupos
+  </a>;
+
+  const groups = data?.groups || [];
+  const maxC   = groups[0]?.count || 1;
+
+  return (
+    <PortalCard dark={dark} title="Conjuntos por temática" badge={badge}>
+      {loading && [85,70,55,45,35,25,18].map((w,i) => (
+        <div key={i} style={{ display:"flex",alignItems:"center",gap:5 }}>
+          <Skel w="35%" h={8} dark={dark}/>
+          <div style={{ flex:1,height:9,borderRadius:3,
+            background:dark?"#1E3048":"#D8E8F4",
+            animation:"ckPulse 1.4s ease-in-out infinite" }}/>
+          <Skel w="14px" h={8} dark={dark}/>
+        </div>
+      ))}
+      {error && (
+        <div style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,textAlign:"center" }}>
+          <div style={{ fontSize:22 }}>🔌</div>
+          <div style={{ fontSize:10,color:lblClr,lineHeight:1.5 }}>API no disponible<br/>(CORS bloqueado)</div>
+          <a href={PORTAL_URL+"/group"} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize:10,color:"#3B6CB7",textDecoration:"none",
+              background:dark?"#162848":"#EAF2FC",borderRadius:6,padding:"4px 10px",
+              border:`1px solid ${dark?"#253545":"#C8DDF4"}` }}>Ver grupos ↗</a>
+        </div>
+      )}
+      {!loading && !error && groups.length > 0 && groups.map((g, i) => {
+        const isH = hov === g.name;
+        return (
+          <div key={g.name} style={{ display:"flex",alignItems:"center",gap:5 }}
+            onMouseEnter={()=>setHov(g.name)} onMouseLeave={()=>setHov(null)}>
+            <div style={{ width:82,fontSize:8,color: isH ? BAR_COLORS[i%BAR_COLORS.length] : lblClr,
+              textAlign:"right",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+              flexShrink:0,fontWeight: isH?"600":"400",transition:"color .12s" }} title={g.name}>
+              {g.name.length>13 ? g.name.slice(0,13)+"…" : g.name}
+            </div>
+            <div style={{ flex:1,height:9,background:barBg,borderRadius:3,overflow:"hidden" }}>
+              <div style={{ height:"100%",width:`${(g.count/maxC)*100}%`,
+                background:BAR_COLORS[i%BAR_COLORS.length],borderRadius:3,
+                opacity: isH ? 1 : 0.75, transition:"opacity .12s,width .5s" }}/>
+            </div>
+            <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,fontWeight:700,
+              color: isH ? BAR_COLORS[i%BAR_COLORS.length] : numClr,
+              width:24,textAlign:"right",flexShrink:0,transition:"color .12s" }}>{g.count}</div>
+          </div>
+        );
+      })}
+      {!loading && !error && groups.length === 0 && (
+        <div style={{ fontSize:9,color:lblClr,textAlign:"center",marginTop:12 }}>Sin datos de temáticas</div>
+      )}
+    </PortalCard>
+  );
+}
+
+// ── Card 3: Top instituciones publicadoras ───────────────────────────────────
+function CKANOrgsCard({ ckan, dark }) {
+  const { loading, error, data } = ckan;
+  const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
+  const numClr = dark ? "#C8E0F4" : "#1A2438";
+  const barBg  = dark ? "#1E3048" : "#D0E4F4";
+  const [hov, setHov] = useState(null);
+
+  const badge = <a href={PORTAL_URL+"/organization"} target="_blank" rel="noopener noreferrer"
+    style={{ fontSize:8,color:"#3B6CB7",background:dark?"#162848":"#E0EBF8",
+      borderRadius:4,padding:"2px 6px",textDecoration:"none",fontFamily:"'JetBrains Mono',monospace" }}>
+    ↗ orgs
+  </a>;
+
+  const orgs = data?.orgs || [];
+  const maxC = orgs[0]?.count || 1;
+  const BAR  = ["#3B6CB7","#4E7AB2","#5B7FA6","#6A8FB8","#7A9FCA","#3B8FA8"];
+
+  return (
+    <PortalCard dark={dark} title="Top instituciones publicadoras" badge={badge}>
+      {loading && [90,75,60,45,35,25].map((w,i) => (
+        <div key={i} style={{ display:"flex",alignItems:"center",gap:5 }}>
+          <Skel w="38%" h={8} dark={dark}/>
+          <div style={{ flex:1,height:9,borderRadius:3,
+            background:dark?"#1E3048":"#D8E8F4",
+            animation:"ckPulse 1.4s ease-in-out infinite" }}/>
+          <Skel w="18px" h={8} dark={dark}/>
+        </div>
+      ))}
+      {error && (
+        <div style={{ flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:6,textAlign:"center" }}>
+          <div style={{ fontSize:22 }}>🔌</div>
+          <div style={{ fontSize:10,color:lblClr,lineHeight:1.5 }}>API no disponible<br/>(CORS bloqueado)</div>
+          <a href={PORTAL_URL+"/organization"} target="_blank" rel="noopener noreferrer"
+            style={{ fontSize:10,color:"#3B6CB7",textDecoration:"none",
+              background:dark?"#162848":"#EAF2FC",borderRadius:6,padding:"4px 10px",
+              border:`1px solid ${dark?"#253545":"#C8DDF4"}` }}>Ver organizaciones ↗</a>
+        </div>
+      )}
+      {!loading && !error && orgs.length > 0 && orgs.map((o, i) => {
+        const isH = hov === o.name;
+        return (
+          <div key={o.name} style={{ display:"flex",alignItems:"center",gap:5 }}
+            onMouseEnter={()=>setHov(o.name)} onMouseLeave={()=>setHov(null)}>
+            <div style={{ width:82,fontSize:8,color: isH ? BAR[i%BAR.length] : lblClr,
+              textAlign:"right",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+              flexShrink:0,fontWeight: isH?"600":"400",transition:"color .12s" }} title={o.name}>
+              {o.name.length>13 ? o.name.slice(0,13)+"…" : o.name}
+            </div>
+            <div style={{ flex:1,height:9,background:barBg,borderRadius:3,overflow:"hidden" }}>
+              <div style={{ height:"100%",width:`${(o.count/maxC)*100}%`,
+                background:BAR[i%BAR.length],borderRadius:3,
+                opacity: isH ? 1 : 0.72, transition:"opacity .12s,width .5s" }}/>
+            </div>
+            <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,fontWeight:700,
+              color: isH ? BAR[i%BAR.length] : numClr,
+              width:24,textAlign:"right",flexShrink:0,transition:"color .12s" }}>{o.count}</div>
+          </div>
+        );
+      })}
+      {!loading && !error && orgs.length === 0 && (
+        <div style={{ fontSize:9,color:lblClr,textAlign:"center",marginTop:12 }}>Sin datos de organizaciones</div>
+      )}
+    </PortalCard>
+  );
+}
+
+// ── Card 4: Google Analytics placeholder ────────────────────────────────────
+function GAPlaceholderCard({ dark }) {
+  const bg  = dark ? "linear-gradient(145deg,#152030,#192840)" : "linear-gradient(145deg,#EBF3FC,#D8EAF7)";
+  const bdr = dark ? "#253545" : "#B8D0E8";
+  const dot = dark ? "#253545" : "#A8C4E0";
+  const ttl = dark ? "#B0C8E0" : "#2A3A4E";
+  const lbl = dark ? "#7A9AB8" : "#6A7A8A";
+
+  const mockBars = [42, 68, 55, 80, 63, 71, 58, 90, 74, 85, 62, 78];
+
+  return (
+    <div style={{ background:bg, border:`1.5px dashed ${bdr}`, borderRadius:14,
+      padding:"14px 16px", display:"flex", flexDirection:"column", gap:8,
+      position:"relative", overflow:"hidden", minHeight:200, opacity:.85 }}>
+      <div style={{ position:"absolute",inset:0,
+        backgroundImage:`radial-gradient(circle,${dot}44 1.2px,transparent 1.2px)`,
+        backgroundSize:"16px 16px",pointerEvents:"none",opacity:.4 }}/>
+
+      {/* Header */}
+      <div style={{ position:"relative",zIndex:1,display:"flex",justifyContent:"space-between",alignItems:"center" }}>
+        <div style={{ fontSize:11,fontWeight:700,color:ttl }}>Visitas · Google Analytics</div>
+        <div style={{ display:"flex",alignItems:"center",gap:5,
+          background:dark?"#1A2838":"#FFF8E8",borderRadius:20,padding:"2px 8px",
+          border:`1px solid ${dark?"#3A4830":"#F0D878"}` }}>
+          <div style={{ width:6,height:6,borderRadius:"50%",background:"#F0A020" }}/>
+          <span style={{ fontSize:8,fontWeight:700,color:"#B07010",letterSpacing:.5 }}>PRÓXIMAMENTE</span>
+        </div>
+      </div>
+
+      {/* Mock chart skeleton with blur overlay */}
+      <div style={{ position:"relative",zIndex:1,flex:1,display:"flex",flexDirection:"column",gap:6 }}>
+        {/* Fake sparkline bars */}
+        <div style={{ display:"flex",alignItems:"flex-end",gap:3,height:60,
+          filter:"blur(2.5px)", opacity:.45, pointerEvents:"none" }}>
+          {mockBars.map((h,i) => (
+            <div key={i} style={{ flex:1,height:`${h}%`,
+              background:`linear-gradient(to top, #3B6CB7, #3B8FA8)`,
+              borderRadius:"2px 2px 0 0", opacity: 0.6 + i*0.03 }}/>
+          ))}
+        </div>
+
+        {/* Lock overlay */}
+        <div style={{ position:"absolute",inset:0,display:"flex",flexDirection:"column",
+          alignItems:"center",justifyContent:"center",gap:6 }}>
+          <div style={{ fontSize:20 }}>📊</div>
+          <div style={{ fontSize:10,color:lbl,textAlign:"center",lineHeight:1.6,maxWidth:160 }}>
+            Integración con <strong style={{ color:dark?"#B0C8E0":"#2A3A4E" }}>Google Analytics 4</strong><br/>
+            pendiente de configuración
+          </div>
+        </div>
+
+        {/* GA Tag info */}
+        <div style={{ marginTop:"auto",padding:"6px 10px",
+          background:dark?"rgba(59,108,183,.08)":"rgba(59,108,183,.06)",
+          borderRadius:7,border:`1px solid ${dark?"#1E3048":"#C8DCF4"}` }}>
+          <div style={{ fontSize:8,color:lbl,marginBottom:2 }}>Tag ID configurado</div>
+          <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:10,fontWeight:700,color:"#3B6CB7" }}>
+            G-983H1L4B69
+          </div>
+          <div style={{ fontSize:8,color:dark?"#3A5A70":"#A0B4C8",marginTop:1 }}>
+            Requiere acceso a GA4 Data API v1
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function DomainChartsSection({ dash }) {
+// ── Portal Section wrapper (4 cards in a grid) ───────────────────────────────
+function PortalSection({ dark }) {
+  const ckan = useCKANData();
+  const bg   = dark ? "#131E2C" : "white";
+  const bdr  = dark ? "#1E3048" : "#D8E6F2";
+  const ttl  = dark ? "#5A7A9A" : "#78909C";
+  const shd  = dark ? "0 2px 16px rgba(0,0,0,.3)" : "0 2px 16px rgba(59,108,183,.08)";
+
   return (
-    <div className="db-charts-grid">
-      {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash}/>)}
+    <div style={{ background:bg, borderRadius:16, boxShadow:shd,
+      padding:"20px 24px", border:`1px solid ${bdr}` }}>
+      <div style={{ fontSize:11,color:ttl,fontWeight:700,textTransform:"uppercase",
+        letterSpacing:.8,marginBottom:14,display:"flex",alignItems:"center",gap:10 }}>
+        <span>Portal Datos Abiertos Ecuador</span>
+        <a href={PORTAL_URL} target="_blank" rel="noopener noreferrer"
+          style={{ fontSize:8,color:"#3B6CB7",background:dark?"#162848":"#E0EBF8",
+            borderRadius:4,padding:"2px 8px",textDecoration:"none",
+            fontFamily:"'JetBrains Mono',monospace",fontWeight:400 }}>
+          datosabiertos.presidencia.gob.ec ↗
+        </a>
+      </div>
+      <div style={{ display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12 }}>
+        <CKANRecentCard  ckan={ckan} dark={dark}/>
+        <CKANGroupsCard  ckan={ckan} dark={dark}/>
+        <CKANOrgsCard    ckan={ckan} dark={dark}/>
+        <GAPlaceholderCard dark={dark}/>
+      </div>
     </div>
   );
 }
 
-function BottomChartsSection({ dash }) {
+// ── Keep CKANChartCard as alias for the bottom row (no longer used there) ────
+// (the bottom row no longer uses it — PortalSection replaced it above)
+
+
+// ── Numeric total bar-chart card (sums real values across all entities) ──
+function NumericTotalCard({ title, code, domain, entities, indicators, dark, colorBar="#3B6CB7", unit="" }) {
+  const ind = indicators.find(i => i.code === code);
+  if (!ind) return null;
+
+  // Sum raw `real` values from ALL entities; only count inst. that actually reported > 0
+  let totalVal = 0;
+  let entitiesWithValue = 0;  // institutions that reported at least 1 unit
+  const rows = [];
+  entities.forEach(e => {
+    const c = e.cells[`${domain}_${ind.row}`];
+    const val = (c && !c.na && !c.isBool) ? (c.real ?? 0) : 0;
+    if (val > 0) {
+      entitiesWithValue++;
+      rows.push({ name: e.name, val });
+    }
+    totalVal += val;
+  });
+  rows.sort((a, b) => b.val - a.val);
+  const top5 = rows.slice(0, 5);
+  const maxVal = top5[0]?.val || 1;
+
+  const bg      = dark ? "linear-gradient(145deg,#162030,#1A2A3C)" : "linear-gradient(145deg,#E8F1FB,#D4E6F4)";
+  const bdr     = dark ? "#253545" : "#BDD0E8";
+  const dot     = dark ? "#253545" : "#A8C4E0";
+  const lblClr  = dark ? "#7A9AB8" : "#5A6A7A";
+  const numClr  = dark ? "#C8E0F4" : "#1A2438";
+  const barBg   = dark ? "#1E3048" : "#D0E4F4";
+  const ttlClr  = dark ? "#B0C8E0" : "#2A3A4E";
+
+  return (
+    <div style={{ background:bg,border:`1.5px solid ${bdr}`,borderRadius:14,
+      padding:"12px 14px",display:"flex",flexDirection:"column",gap:5,
+      position:"relative",overflow:"hidden",minHeight:190 }}>
+      <div style={{ position:"absolute",inset:0,
+        backgroundImage:`radial-gradient(circle,${dot}44 1.2px,transparent 1.2px)`,
+        backgroundSize:"16px 16px",pointerEvents:"none",opacity:.6 }}/>
+
+      <div style={{ position:"relative",zIndex:1,fontSize:11,fontWeight:700,color:ttlClr }}>{title}</div>
+
+      {/* Big total + subtitle — moved up with less gap */}
+      <div style={{ position:"relative",zIndex:1,display:"flex",alignItems:"baseline",gap:7,marginTop:-2 }}>
+        <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:24,fontWeight:800,
+          color:colorBar,lineHeight:1 }}>{totalVal.toLocaleString("es-EC")}</div>
+        <div style={{ fontSize:9,color:lblClr,lineHeight:1.5 }}>
+          {unit}<br/>
+          <span style={{ fontSize:8,color:dark?"#5A7A9A":"#90A4AE" }}>
+            {entitiesWithValue} de {entities.length} inst.
+          </span>
+        </div>
+      </div>
+
+      {/* Mini bar chart — top 5 entities by value */}
+      <div style={{ position:"relative",zIndex:1,display:"flex",flexDirection:"column",gap:4,flex:1,justifyContent:"center" }}>
+        {top5.length === 0 && (
+          <div style={{ fontSize:9,color:lblClr,textAlign:"center" }}>Sin datos numéricos</div>
+        )}
+        {top5.map((row, i) => (
+          <div key={row.name} style={{ display:"flex",alignItems:"center",gap:5 }}>
+            <div style={{ width:68,fontSize:8,color:lblClr,textAlign:"right",
+              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flexShrink:0 }}
+              title={row.name}>
+              {row.name.length > 10 ? row.name.slice(0,10)+"…" : row.name}
+            </div>
+            <div style={{ flex:1,height:9,background:barBg,borderRadius:3,overflow:"hidden" }}>
+              <div style={{ height:"100%",width:`${(row.val/maxVal)*100}%`,
+                background:colorBar,borderRadius:3,
+                opacity: 1 - i * 0.12 }}/>
+            </div>
+            <div style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,fontWeight:700,
+              color:numClr,width:22,textAlign:"right",flexShrink:0 }}>{row.val}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BottomChartsSection({ dash, dark }) {
   const { entities, indicators } = dash;
-  const total = entities.length;
-
-  const getBoolCount = (code, domain) => {
-    const ind = indicators.find(i => i.code === code);
-    if (!ind) return { si: 0, total };
-    let si = 0, counted = 0;
-    entities.forEach(e => {
-      const c = e.cells[`${domain}_${ind.row}`];
-      if (c && !c.na) {
-        counted++;
-        const raw = String(c.boolVal || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-        if (raw === "SI" || c.pct === 100) si++;
-      }
-    });
-    return { si, total: counted > 0 ? counted : total };
-  };
-
-  const getPubCount = () => {
-    const ind = indicators.find(i => i.code === "I-002");
-    if (!ind) return { si: 0, total };
-    let si = 0;
-    entities.forEach(e => {
-      const c = e.cells[`IMPACTO_${ind.row}`];
-      if (c && !c.na && !c.isBool && (c.real ?? 0) > 0) si++;
-    });
-    return { si, total };
-  };
-
-  const cap = getBoolCount("C-002", "CONTEXTO");
-  const evt = getBoolCount("C-003", "CONTEXTO");
-  const pub = getPubCount();
 
   return (
-    <div style={{ display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12 }}>
-      <GAHorizontalCard/>
-      <HorizontalGaugeChart
-        title="Capacitaciones"
-        total={cap.total}
-        valueSi={cap.si}
-        labelSi="Realizaron capacitaciones"
-        labelNo="No realizaron"
+    <div style={{ display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12 }}>
+      {/* Capacitaciones — suma real de C-002 */}
+      <NumericTotalCard
+        title="Capacitaciones realizadas"
+        code="C-002" domain="CONTEXTO"
+        entities={entities} indicators={indicators}
+        dark={dark} colorBar="#3B6CB7"
+        unit="capacitaciones"
       />
-      <HorizontalGaugeChart
-        title="Eventos Participativos"
-        total={evt.total}
-        valueSi={evt.si}
-        labelSi="Realizaron eventos"
-        labelNo="No realizaron"
+      {/* Publicaciones científicas — suma real de I-002 */}
+      <NumericTotalCard
+        title="Publicaciones científicas"
+        code="I-002" domain="IMPACTO"
+        entities={entities} indicators={indicators}
+        dark={dark} colorBar="#C0582A"
+        unit="publicaciones"
       />
-      <HorizontalGaugeChart
-        title="Publicaciones Divulgativas"
-        total={pub.total}
-        valueSi={pub.si}
-        labelSi="Publicaron"
-        labelNo="No publicaron"
+      {/* Iniciativas colaborativas — suma real de I-001 */}
+      <NumericTotalCard
+        title="Iniciativas colaborativas"
+        code="I-001" domain="IMPACTO"
+        entities={entities} indicators={indicators}
+        dark={dark} colorBar="#3B8FA8"
+        unit="iniciativas"
       />
     </div>
   );
 }
 
-function AdminBar({ onData, lastUpdate, totalEntities }) {
+function AdminBar({ onData, lastUpdate, totalEntities, dark, onToggleDark }) {
   const [drag,setDrag]=useState(false);
   const [err,setErr]=useState("");
   const [loading,setLoading]=useState(false);
@@ -669,52 +1245,95 @@ function AdminBar({ onData, lastUpdate, totalEntities }) {
         </div>
         {lastUpdate&&<span style={{ color:"#7A8DA6",fontSize:11,fontFamily:"'JetBrains Mono',monospace" }}>{lastUpdate} <span style={{ color:"#4DB6AC" }}>· {totalEntities} Entidades</span></span>}
         {err&&<span style={{ color:"#EF5350",fontSize:11 }}>{err}</span>}
+
+        {/* Dark mode toggle */}
+        <button
+          onClick={onToggleDark}
+          title={dark ? "Modo claro" : "Modo oscuro"}
+          style={{
+            marginLeft:"auto",
+            display:"flex", alignItems:"center", gap:7,
+            background: dark ? "#253545" : "#2D3E52",
+            border: `1.5px solid ${dark?"#3A5070":"#3D5068"}`,
+            borderRadius:20,
+            padding:"5px 12px",
+            color: dark ? "#B0D0E8" : "#8AAAC4",
+            fontSize:12,
+            fontFamily:"'Outfit',sans-serif",
+            fontWeight:600,
+            transition:"all .25s",
+          }}
+        >
+          <span style={{ fontSize:15 }}>{dark ? "☀️" : "🌙"}</span>
+          <span>{dark ? "Modo Claro" : "Modo Oscuro"}</span>
+          {/* Toggle track */}
+          <div style={{
+            width:32, height:18, borderRadius:9,
+            background: dark ? "#3B6CB7" : "#3A5068",
+            position:"relative", transition:"background .25s", flexShrink:0,
+          }}>
+            <div style={{
+              position:"absolute",
+              top:2, left: dark ? 16 : 2,
+              width:14, height:14, borderRadius:"50%",
+              background: "white",
+              transition:"left .25s",
+              boxShadow:"0 1px 4px rgba(0,0,0,.3)",
+            }}/>
+          </div>
+        </button>
       </div>
     </div>
   );
 }
 
-function IndicatorPanel({ indicator, entities, onClose }) {
+function IndicatorPanel({ indicator, entities, onClose, dark }) {
   if (!indicator) return null;
   const rows=entities.map(e=>({name:e.name,cell:e.cells[`${indicator.domain}_${indicator.row}`]}))
     .sort((a,b)=>((!b.cell||b.cell.na)?-1:(b.cell.pct??0))-((!a.cell||a.cell.na)?-1:(a.cell.pct??0)));
+  const bg = dark ? "#131E2C" : "white";
+  const borderClr = dark ? "#1E3048" : "#EEF2F8";
+  const txtClr = dark ? "#C0D4E8" : "#1A2438";
+  const rowOdd = dark ? "#131E2C" : "white";
+  const rowEven = dark ? "#0F1923" : "#F7FAFE";
+  const rowBorder = dark ? "#1A2C40" : "#EEF2F8";
   return (
     <div className="ind-panel-backdrop" onClick={onClose}>
-      <div className="ind-panel" onClick={e=>e.stopPropagation()}>
-        <div className="ind-panel-header" style={{ background:"#F7FAFE",borderBottom:"2px solid #D8E6F2" }}>
+      <div className="ind-panel" onClick={e=>e.stopPropagation()} style={{ background:bg }}>
+        <div className="ind-panel-header" style={{ background:dark?"#0F1923":"#F7FAFE",borderBottom:`2px solid ${borderClr}` }}>
           <div style={{ flex:1,minWidth:0 }}>
             <div style={{ display:"flex",alignItems:"center",gap:10,flexWrap:"wrap" }}>
-              <span style={{ fontFamily:"'JetBrains Mono',monospace",fontWeight:900,fontSize:20,color:"#1E3E7A" }}>{indicator.code}</span>
+              <span style={{ fontFamily:"'JetBrains Mono',monospace",fontWeight:900,fontSize:20,color:dark?"#6090C8":"#1E3E7A" }}>{indicator.code}</span>
               <span style={{ fontSize:13,color:pctColor(indicator.globalPct),fontFamily:"'JetBrains Mono',monospace",fontWeight:700 }}>{indicator.globalPct?.toFixed(1)??"N/A"}%</span>
-              <span style={{ fontSize:11,color:"#78909C",background:"#ECEFF1",borderRadius:4,padding:"2px 7px",fontWeight:600 }}>{indicator.type==="pct100"?"Porcentaje":indicator.type==="bool"?"Sí / No":"Número"}</span>
+              <span style={{ fontSize:11,color:dark?"#7A9AB8":"#78909C",background:dark?"#1A2C40":"#ECEFF1",borderRadius:4,padding:"2px 7px",fontWeight:600 }}>{indicator.type==="pct100"?"Porcentaje":indicator.type==="bool"?"Sí / No":"Número"}</span>
             </div>
-            <div style={{ fontSize:13,color:"#37474F",marginTop:6,lineHeight:1.5,maxWidth:640 }}>{indicator.indText}</div>
+            <div style={{ fontSize:13,color:dark?"#A0BDD0":"#37474F",marginTop:6,lineHeight:1.5,maxWidth:640 }}>{indicator.indText}</div>
           </div>
-          <button onClick={onClose} style={{ width:34,height:34,background:"#ECEFF1",borderRadius:"50%",fontSize:20,color:"#546E7A",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginLeft:12 }}>×</button>
+          <button onClick={onClose} style={{ width:34,height:34,background:dark?"#1A2C40":"#ECEFF1",borderRadius:"50%",fontSize:20,color:dark?"#7A9AB8":"#546E7A",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginLeft:12 }}>×</button>
         </div>
         <div className="ind-panel-body">
           <table style={{ width:"100%",borderCollapse:"collapse",fontSize:12 }}>
             <thead>
-              <tr style={{ background:"#F7FAFE",position:"sticky",top:0,zIndex:1 }}>
+              <tr style={{ background:dark?"#0F1923":"#F7FAFE",position:"sticky",top:0,zIndex:1 }}>
                 {["#","Entidad","Valor","Meta","% Cumplimiento"].map(h=>(
-                  <th key={h} style={{ padding:"9px 14px",textAlign:h==="Entidad"?"left":"center",fontWeight:600,color:"#455A64",borderBottom:"2px solid #D0D8E4",fontSize:11 }}>{h}</th>
+                  <th key={h} style={{ padding:"9px 14px",textAlign:h==="Entidad"?"left":"center",fontWeight:600,color:dark?"#8AAAC0":"#455A64",borderBottom:`2px solid ${dark?"#1E3048":"#D0D8E4"}`,fontSize:11 }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map(({name,cell},idx)=>(
-                <tr key={name} style={{ background:idx%2===0?"white":"#F7FAFE",borderBottom:"1px solid #EEF2F8" }}>
-                  <td style={{ padding:"7px 14px",color:"#90A4AE",fontFamily:"'JetBrains Mono',monospace",fontSize:10 }}>{idx+1}</td>
-                  <td style={{ padding:"7px 14px",color:"#1A2438" }}>{name}</td>
+                <tr key={name} style={{ background:idx%2===0?rowOdd:rowEven,borderBottom:`1px solid ${rowBorder}` }}>
+                  <td style={{ padding:"7px 14px",color:dark?"#4A6A80":"#90A4AE",fontFamily:"'JetBrains Mono',monospace",fontSize:10 }}>{idx+1}</td>
+                  <td style={{ padding:"7px 14px",color:txtClr }}>{name}</td>
                   <td style={{ padding:"7px 14px",textAlign:"center" }}>
-                    {!cell||cell.na?<span style={{ color:"#CFD8DC" }}>N/A</span>
-                      :cell.isBool?<span style={{ color:"#1A2438",fontWeight:500 }}>{cell.boolVal}</span>
+                    {!cell||cell.na?<span style={{ color:dark?"#2A3E54":"#CFD8DC" }}>N/A</span>
+                      :cell.isBool?<span style={{ color:txtClr,fontWeight:500 }}>{cell.boolVal}</span>
                       :<span style={{ fontFamily:"'JetBrains Mono',monospace" }}>{Number.isInteger(cell.real)?cell.real:cell.real.toFixed(2)}</span>}
                   </td>
-                  <td style={{ padding:"7px 14px",textAlign:"center",color:"#90A4AE",fontFamily:"'JetBrains Mono',monospace" }}>
+                  <td style={{ padding:"7px 14px",textAlign:"center",color:dark?"#4A6A80":"#90A4AE",fontFamily:"'JetBrains Mono',monospace" }}>
                     {!cell||cell.na||cell.isBool?"—":cell.meta}
                   </td>
-                  <td style={{ padding:"7px 14px",textAlign:"center",color:(!cell||cell.na)?"#CFD8DC":pctColor(cell.pct),fontFamily:"'JetBrains Mono',monospace",fontWeight:600 }}>
+                  <td style={{ padding:"7px 14px",textAlign:"center",color:(!cell||cell.na)?dark?"#2A3E54":"#CFD8DC":pctColor(cell.pct),fontFamily:"'JetBrains Mono',monospace",fontWeight:600 }}>
                     {!cell||cell.na?"N/A":`${cell.pct.toFixed(1)}%`}
                   </td>
                 </tr>
@@ -722,7 +1341,7 @@ function IndicatorPanel({ indicator, entities, onClose }) {
             </tbody>
           </table>
         </div>
-        <div style={{ padding:"9px 16px",borderTop:"1px solid #EEF2F8",fontSize:11,color:"#90A4AE",display:"flex",justifyContent:"space-between" }}>
+        <div style={{ padding:"9px 16px",borderTop:`1px solid ${borderClr}`,fontSize:11,color:dark?"#4A6A80":"#90A4AE",display:"flex",justifyContent:"space-between" }}>
           <span>{rows.filter(r=>r.cell&&!r.cell.na).length} de {rows.length} entidades con dato</span>
           <span>Cumplimiento global: <span style={{ color:pctColor(indicator.globalPct) }}>{indicator.globalPct?.toFixed(1)??"N/A"}%</span></span>
         </div>
@@ -731,7 +1350,7 @@ function IndicatorPanel({ indicator, entities, onClose }) {
   );
 }
 
-function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, onDownload, hasData }) {
+function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, onDownload, hasData, dark }) {
   const [sortKey,setSortKey]=useState("global");
   const [activeInd,setActiveInd]=useState(null);
   const [checked,setChecked]=useState(new Set());
@@ -753,52 +1372,60 @@ function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, on
   const domGroups=DOMAINS.map(d=>({d,inds:domainIndGlobal[d]||[]}));
   const handleCode=(ind,e)=>{e.stopPropagation();setActiveInd(activeInd?.code===ind.code?null:ind);};
   const pctSpan=v=>{
-    if (v==null||isNaN(v)) return <span style={{ color:"#C8D4DC",fontSize:9 }}>N/A</span>;
+    if (v==null||isNaN(v)) return <span style={{ color:dark?"#2A3E54":"#C8D4DC",fontSize:9 }}>N/A</span>;
     return <span style={{ color:pctColor(v),fontFamily:"'JetBrains Mono',monospace",fontSize:11,fontWeight:600 }}>{v.toFixed(1)}%</span>;
   };
+
+  const thBg = dark ? "#0F1923" : "#EEF2F7";
+  const thColor = dark ? "#7A9AB8" : "#4A5A6A";
+  const thBorderB = dark ? "#1E3048" : "#C0CDD8";
+  const dropBg = dark ? "#131E2C" : "white";
+  const dropBorder = dark ? "#1E3048" : "#C8D8E8";
+  const dropHdr = dark ? "#0F1923" : "#F7FAFE";
+
   return (
     <div className="db-table-wrap" onClick={()=>dropOpen&&setDropOpen(false)}>
       <div className="db-table-controls">
-        <h2 style={{ fontWeight:700,color:"#2A3A4E",fontSize:13,textTransform:"uppercase",letterSpacing:.8,flex:1,margin:0 }}>Detalle por Entidad e Indicador</h2>
+        <h2 style={{ fontWeight:700,color:dark?"#B0C8E0":"#2A3A4E",fontSize:13,textTransform:"uppercase",letterSpacing:.8,flex:1,margin:0 }}>Detalle por Entidad e Indicador</h2>
         {hasData&&<button onClick={onDownload} style={{ background:"#3A5A7C",color:"white",borderRadius:8,padding:"7px 16px",fontSize:12,fontWeight:600,display:"flex",alignItems:"center",gap:5,boxShadow:"0 2px 6px rgba(30,50,80,.25)",whiteSpace:"nowrap" }}>⬇ Descargar Reporte Calculado</button>}
       </div>
-      <div style={{ padding:"10px 20px",borderBottom:"1px solid #E0EAF2",background:"#F7FAFE",display:"flex",gap:10,alignItems:"center",flexWrap:"wrap" }} onClick={e=>e.stopPropagation()}>
+      <div style={{ padding:"10px 20px",borderBottom:`1px solid ${dark?"#1E3048":"#E0EAF2"}`,background:dark?"#0F1923":"#F7FAFE",display:"flex",gap:10,alignItems:"center",flexWrap:"wrap" }} onClick={e=>e.stopPropagation()}>
         <div style={{ position:"relative" }}>
-          <button onClick={e=>{e.stopPropagation();setDropOpen(v=>!v);}} style={{ display:"flex",alignItems:"center",gap:6,border:"1.5px solid #C8D8E8",borderRadius:8,padding:"6px 12px",background:checked.size>0?"#EBF3FD":"white",fontSize:13,color:"#1A2438",fontFamily:"'Outfit',sans-serif",cursor:"pointer",minWidth:210 }}>
+          <button onClick={e=>{e.stopPropagation();setDropOpen(v=>!v);}} style={{ display:"flex",alignItems:"center",gap:6,border:`1.5px solid ${dark?"#253545":"#C8D8E8"}`,borderRadius:8,padding:"6px 12px",background:checked.size>0?dark?"#162848":"#EBF3FD":dark?"#0F1923":"white",fontSize:13,color:dark?"#B0C8E0":"#1A2438",fontFamily:"'Outfit',sans-serif",cursor:"pointer",minWidth:210 }}>
             <span style={{ flex:1,textAlign:"left",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap" }}>{checked.size===0?"Todas las instituciones":checked.size===1?[...checked][0]:`${checked.size} instituciones seleccionadas`}</span>
-            <span style={{ fontSize:10,color:"#78909C",flexShrink:0 }}>{dropOpen?"▲":"▼"}</span>
+            <span style={{ fontSize:10,color:dark?"#5A7A9A":"#78909C",flexShrink:0 }}>{dropOpen?"▲":"▼"}</span>
           </button>
           {dropOpen&&(
-            <div style={{ position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:50,background:"white",border:"1.5px solid #C8D8E8",borderRadius:10,boxShadow:"0 8px 28px rgba(26,31,46,.12)",width:280,display:"flex",flexDirection:"column",overflow:"hidden" }} onClick={e=>e.stopPropagation()}>
-              <div style={{ padding:"8px 10px",borderBottom:"1px solid #EEF2F8" }}>
-                <input type="text" value={entSearch} onChange={e=>setEntSearch(e.target.value)} placeholder="Buscar institución..." autoFocus style={{ width:"100%",border:"1.5px solid #C8D8E8",borderRadius:7,padding:"5px 10px",fontSize:12 }}/>
+            <div style={{ position:"absolute",top:"calc(100% + 4px)",left:0,zIndex:50,background:dropBg,border:`1.5px solid ${dropBorder}`,borderRadius:10,boxShadow:"0 8px 28px rgba(26,31,46,.12)",width:280,display:"flex",flexDirection:"column",overflow:"hidden" }} onClick={e=>e.stopPropagation()}>
+              <div style={{ padding:"8px 10px",borderBottom:`1px solid ${dark?"#1E3048":"#EEF2F8"}` }}>
+                <input type="text" value={entSearch} onChange={e=>setEntSearch(e.target.value)} placeholder="Buscar institución..." autoFocus style={{ width:"100%",border:`1.5px solid ${dark?"#253545":"#C8D8E8"}`,borderRadius:7,padding:"5px 10px",fontSize:12 }}/>
               </div>
-              <div style={{ padding:"6px 12px",borderBottom:"1px solid #EEF2F8",display:"flex",alignItems:"center",gap:8,cursor:"pointer",background:"#F7FAFE" }} onClick={toggleAll}>
+              <div style={{ padding:"6px 12px",borderBottom:`1px solid ${dark?"#1E3048":"#EEF2F8"}`,display:"flex",alignItems:"center",gap:8,cursor:"pointer",background:dropHdr }} onClick={toggleAll}>
                 <input type="checkbox" readOnly checked={checked.size===names.length&&names.length>0} style={{ accentColor:"#3B6CB7",cursor:"pointer",width:14,height:14 }}/>
-                <span style={{ fontSize:12,fontWeight:600,color:"#1A2438" }}>{checked.size===0?"Todas":`Seleccionar todas (${names.length})`}</span>
+                <span style={{ fontSize:12,fontWeight:600,color:dark?"#B0C8E0":"#1A2438" }}>{checked.size===0?"Todas":`Seleccionar todas (${names.length})`}</span>
               </div>
               <div style={{ maxHeight:280,overflowY:"auto" }}>
-                {filtNames.length===0&&<div style={{ padding:"12px 14px",fontSize:12,color:"#90A4AE",textAlign:"center" }}>Sin resultados</div>}
+                {filtNames.length===0&&<div style={{ padding:"12px 14px",fontSize:12,color:dark?"#4A6A80":"#90A4AE",textAlign:"center" }}>Sin resultados</div>}
                 {filtNames.map(name=>{const c=checked.has(name);return(
-                  <div key={name} onClick={()=>toggle(name)} style={{ display:"flex",alignItems:"center",gap:9,padding:"6px 12px",cursor:"pointer",background:c?"#EBF3FD":"transparent",borderBottom:"1px solid #F4F7FA" }}
-                    onMouseEnter={e=>!c&&(e.currentTarget.style.background="#F7FAFE")} onMouseLeave={e=>!c&&(e.currentTarget.style.background="transparent")}>
+                  <div key={name} onClick={()=>toggle(name)} style={{ display:"flex",alignItems:"center",gap:9,padding:"6px 12px",cursor:"pointer",background:c?dark?"#162848":"#EBF3FD":"transparent",borderBottom:`1px solid ${dark?"#1A2838":"#F4F7FA"}` }}
+                    onMouseEnter={e=>!c&&(e.currentTarget.style.background=dark?"#1A2838":"#F7FAFE")} onMouseLeave={e=>!c&&(e.currentTarget.style.background="transparent")}>
                     <input type="checkbox" readOnly checked={c} style={{ accentColor:"#3B6CB7",cursor:"pointer",width:14,height:14,flexShrink:0 }}/>
-                    <span style={{ fontSize:12,color:"#1A2438",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap" }}>{name}</span>
+                    <span style={{ fontSize:12,color:dark?"#B0C8E0":"#1A2438",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap" }}>{name}</span>
                   </div>
                 );})}
               </div>
-              <div style={{ padding:"7px 12px",borderTop:"1px solid #EEF2F8",display:"flex",justifyContent:"space-between",alignItems:"center",background:"#F7FAFE" }}>
-                <span style={{ fontSize:11,color:"#78909C" }}>{checked.size>0?`${checked.size} seleccionadas`:"Todas"}</span>
-                {checked.size>0&&<button onClick={e=>{e.stopPropagation();setChecked(new Set());setDropOpen(false);}} style={{ fontSize:11,fontWeight:600,color:"#B71C1C",background:"#FFEBEE",border:"none",borderRadius:5,padding:"3px 8px",cursor:"pointer" }}>Limpiar</button>}
+              <div style={{ padding:"7px 12px",borderTop:`1px solid ${dark?"#1E3048":"#EEF2F8"}`,display:"flex",justifyContent:"space-between",alignItems:"center",background:dropHdr }}>
+                <span style={{ fontSize:11,color:dark?"#5A7A9A":"#78909C" }}>{checked.size>0?`${checked.size} seleccionadas`:"Todas"}</span>
+                {checked.size>0&&<button onClick={e=>{e.stopPropagation();setChecked(new Set());setDropOpen(false);}} style={{ fontSize:11,fontWeight:600,color:"#B71C1C",background:dark?"#2A1020":"#FFEBEE",border:"none",borderRadius:5,padding:"3px 8px",cursor:"pointer" }}>Limpiar</button>}
               </div>
             </div>
           )}
         </div>
         {!activeInd&&<select value={sortKey} onChange={e=>setSortKey(e.target.value)}><option value="global">% Cumplimiento Global ↓</option><option value="name">Nombre A-Z</option>{DOMAINS.map(d=><option key={d} value={d}>{d} ↓</option>)}</select>}
         {activeInd&&(
-          <div style={{ display:"flex",alignItems:"center",gap:8,background:"#EEF3FB",border:"1.5px solid #A8BDE0",borderRadius:8,padding:"4px 12px",flexWrap:"wrap",flex:1 }}>
-            <span style={{ fontFamily:"'JetBrains Mono',monospace",fontWeight:700,fontSize:12,color:"#1E3E7A" }}>{activeInd.code}</span>
-            <span style={{ fontSize:11,color:"#455A64",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:300 }} title={activeInd.indText}>{activeInd.indText}</span>
+          <div style={{ display:"flex",alignItems:"center",gap:8,background:dark?"#162030":"#EEF3FB",border:`1.5px solid ${dark?"#253545":"#A8BDE0"}`,borderRadius:8,padding:"4px 12px",flexWrap:"wrap",flex:1 }}>
+            <span style={{ fontFamily:"'JetBrains Mono',monospace",fontWeight:700,fontSize:12,color:dark?"#6090C8":"#1E3E7A" }}>{activeInd.code}</span>
+            <span style={{ fontSize:11,color:dark?"#7A9AB8":"#455A64",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:300 }} title={activeInd.indText}>{activeInd.indText}</span>
             <span style={{ color:pctColor(activeInd.globalPct),fontFamily:"'JetBrains Mono',monospace",fontWeight:700,fontSize:11 }}>{activeInd.globalPct?.toFixed(1)??"N/A"}%</span>
             <button onClick={()=>setActiveInd(null)} style={{ background:"#3B6CB7",color:"white",borderRadius:6,padding:"2px 9px",fontSize:11,fontWeight:600,marginLeft:"auto" }}>✕ Limpiar</button>
           </div>
@@ -808,11 +1435,11 @@ function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, on
         <table className="db-table">
           <thead>
             <tr>
-              <th rowSpan={2} style={{ background:"#EEF2F7",color:"#4A5A6A",borderBottom:"2px solid #C0CDD8",borderRight:"2px solid #C0CDD8",position:"sticky",left:0,zIndex:11,minWidth:140 }}>
-                {activeInd?<span style={{ fontSize:9,color:"#78909C" }}>Ranking · {activeInd.code}</span>:"Entidad"}
+              <th rowSpan={2} style={{ background:thBg,color:thColor,borderBottom:`2px solid ${thBorderB}`,borderRight:`2px solid ${thBorderB}`,position:"sticky",left:0,zIndex:11,minWidth:140 }}>
+                {activeInd?<span style={{ fontSize:9,color:dark?"#5A7A9A":"#78909C" }}>Ranking · {activeInd.code}</span>:"Entidad"}
               </th>
               {domGroups.map(({d,inds})=>(
-                <th key={d} colSpan={inds.length+1} style={{ background:"#F0F4F8",color:"#4A5A6A",fontWeight:700,fontSize:10,textTransform:"uppercase",letterSpacing:.6,borderBottom:"2px solid #B0BCC8",borderLeft:"2px solid #B0BCC8",borderRight:"2px solid #B0BCC8",textAlign:"center",padding:"7px 6px" }}>{d}</th>
+                <th key={d} colSpan={inds.length+1} style={{ background:dark?"#162030":"#F0F4F8",color:thColor,fontWeight:700,fontSize:10,textTransform:"uppercase",letterSpacing:.6,borderBottom:`2px solid ${dark?"#253545":"#B0BCC8"}`,borderLeft:`2px solid ${dark?"#253545":"#B0BCC8"}`,borderRight:`2px solid ${dark?"#253545":"#B0BCC8"}`,textAlign:"center",padding:"7px 6px" }}>{d}</th>
               ))}
               <th rowSpan={2} style={{ background:"#3B6CB7",color:"white",fontWeight:700,fontSize:10,textTransform:"uppercase",textAlign:"center",whiteSpace:"nowrap",padding:"6px 10px" }}>% Cumplimiento<br/>Global</th>
             </tr>
@@ -821,17 +1448,17 @@ function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, on
                 ...inds.map(ind=>{
                   const isActive=activeInd?.code===ind.code;
                   return(
-                    <th key={ind.row} style={{ background:isActive?"#D8E6F2":"#F7FAFE",fontSize:9,textAlign:"center",padding:"6px 5px",borderLeft:"1px solid #D0D8E4",borderRight:"1px solid #D0D8E4" }}>
+                    <th key={ind.row} style={{ background:isActive?dark?"#1A2E44":"#D8E6F2":dark?"#0F1923":"#F7FAFE",fontSize:9,textAlign:"center",padding:"6px 5px",borderLeft:`1px solid ${dark?"#1E3048":"#D0D8E4"}`,borderRight:`1px solid ${dark?"#1E3048":"#D0D8E4"}` }}>
                       <div style={{ display:"flex",alignItems:"center",justifyContent:"center",gap:2 }}>
                         <span className="code-chip" title={ind.indText}
-                          style={{ background:isActive?"#3B6CB7":"#E8EFF8",color:isActive?"white":"#2A3A6E",border:`1px solid ${isActive?"#3B6CB7":"#B8CCE4"}`,boxShadow:isActive?"0 0 0 2px #3B6CB744":"none" }}
+                          style={{ background:isActive?"#3B6CB7":dark?"#162848":"#E8EFF8",color:isActive?"white":dark?"#7AAAD0":"#2A3A6E",border:`1px solid ${isActive?"#3B6CB7":dark?"#253D58":"#B8CCE4"}`,boxShadow:isActive?"0 0 0 2px #3B6CB744":"none" }}
                           onClick={e=>handleCode(ind,e)}>{ind.code}</span>
-                        <InfoTooltip code={ind.code}/>
+                        <InfoTooltip code={ind.code} dark={dark}/>
                       </div>
                     </th>
                   );
                 }),
-                <th key={d+"_s"} style={{ background:"#EEF2F7",color:"#5A6A7A",fontWeight:700,fontSize:8,textAlign:"center",padding:"4px 5px",borderLeft:"2px solid #B0BCC8",borderRight:"2px solid #B0BCC8",whiteSpace:"normal",lineHeight:1.3,maxWidth:58 }}>% Cumplimiento<br/>de {d.charAt(0)+d.slice(1).toLowerCase()}</th>,
+                <th key={d+"_s"} style={{ background:dark?"#162030":"#EEF2F7",color:dark?"#5A7A9A":"#5A6A7A",fontWeight:700,fontSize:8,textAlign:"center",padding:"4px 5px",borderLeft:`2px solid ${dark?"#253545":"#B0BCC8"}`,borderRight:`2px solid ${dark?"#253545":"#B0BCC8"}`,whiteSpace:"normal",lineHeight:1.3,maxWidth:58 }}>% Cumplimiento<br/>de {d.charAt(0)+d.slice(1).toLowerCase()}</th>,
               ])}
             </tr>
           </thead>
@@ -839,7 +1466,7 @@ function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, on
             {filtered.map((ent,idx)=>(
               <tr key={ent.name} onClick={()=>onSelectEntity(ent)}>
                 <td className="db-entity-cell">
-                  {activeInd&&<span style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:"#90A4AE",marginRight:5 }}>{idx+1}.</span>}
+                  {activeInd&&<span style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:dark?"#4A6A80":"#90A4AE",marginRight:5 }}>{idx+1}.</span>}
                   <a href={getInstLink(ent.name)} target="_blank" rel="noopener noreferrer" style={{ color:"#3B6CB7",textDecoration:"none",fontWeight:500 }} onClick={e=>e.stopPropagation()} title={ent.name}>{ent.name}</a>
                 </td>
                 {domGroups.map(({d,inds})=>[
@@ -847,60 +1474,63 @@ function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, on
                     const cell=ent.cells[`${d}_${ind.row}`];
                     const isAC=activeInd?.code===ind.code;
                     return(
-                      <td key={ind.row} style={{ textAlign:"center",padding:"5px 4px",borderLeft:ii===0?"2px solid #B0BCC8":"1px solid #D8E2EC",background:isAC?(idx%2===0?"#EAF0F8":"#E0ECF8"):undefined }}>
-                        {!cell||cell.na?<span style={{ color:"#C8D4DC",fontSize:9 }}>N/A</span>
-                          :cell.isBool?<span style={{ color:"#1A2438",fontSize:11 }}>{cell.boolVal}</span>
+                      <td key={ind.row} style={{ textAlign:"center",padding:"5px 4px",borderLeft:ii===0?`2px solid ${dark?"#253545":"#B0BCC8"}`:`1px solid ${dark?"#1A2E44":"#D8E2EC"}`,background:isAC?(idx%2===0?dark?"#1A2E44":"#EAF0F8":dark?"#1E3250":"#E0ECF8"):undefined }}>
+                        {!cell||cell.na?<span style={{ color:dark?"#2A3E54":"#C8D4DC",fontSize:9 }}>N/A</span>
+                          :cell.isBool?<span style={{ color:dark?"#C0D4E8":"#1A2438",fontSize:11 }}>{cell.boolVal}</span>
                           :pctSpan(cell.pct)}
                       </td>
                     );
                   }),
-                  <td key={d+"_s"} style={{ textAlign:"center",borderLeft:"2px solid #B0BCC8",borderRight:"2px solid #B0BCC8",background:idx%2===1?"#F0F4F8":"#F7FAFE",padding:"5px 6px" }}>{pctSpan(ent.domainPcts[d])}</td>,
+                  <td key={d+"_s"} style={{ textAlign:"center",borderLeft:`2px solid ${dark?"#253545":"#B0BCC8"}`,borderRight:`2px solid ${dark?"#253545":"#B0BCC8"}`,background:idx%2===1?dark?"#162030":"#F0F4F8":dark?"#1A2838":"#F7FAFE",padding:"5px 6px" }}>{pctSpan(ent.domainPcts[d])}</td>,
                 ])}
-                <td style={{ textAlign:"center",background:idx%2===1?"#E8EFF8":"#EEF4FB",padding:"5px 8px" }}>
+                <td style={{ textAlign:"center",background:idx%2===1?dark?"#162030":"#E8EFF8":dark?"#1A2838":"#EEF4FB",padding:"5px 8px" }}>
                   <span style={{ color:pctColor(ent.globalPct),fontFamily:"'JetBrains Mono',monospace",fontSize:11,fontWeight:700 }}>{ent.globalPct!=null?`${ent.globalPct.toFixed(1)}%`:"N/A"}</span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {filtered.length===0&&<div style={{ padding:40,textAlign:"center",color:"#90A4AE" }}>Sin resultados</div>}
+        {filtered.length===0&&<div style={{ padding:40,textAlign:"center",color:dark?"#3A5070":"#90A4AE" }}>Sin resultados</div>}
       </div>
-      <div style={{ padding:"8px 18px",borderTop:"2px solid #EEF2F8",color:"#445566",fontSize:11,textAlign:"right",background:"#F7FAFE" }}>
+      <div style={{ padding:"8px 18px",borderTop:`2px solid ${dark?"#1E3048":"#EEF2F8"}`,color:dark?"#5A7A9A":"#445566",fontSize:11,textAlign:"right",background:dark?"#0F1923":"#F7FAFE" }}>
         {filtered.length} de {entities.length} Entidades · Clic en fila = detalle · Clic en código = ranking inline
       </div>
     </div>
   );
 }
 
-function EntityModal({ entity, domainIndGlobal, onClose }) {
+function EntityModal({ entity, domainIndGlobal, onClose, dark }) {
   if (!entity) return null;
+  const bg = dark ? "#131E2C" : "white";
+  const borderClr = dark ? "#1E3048" : "#EEF2F8";
+  const txtClr = dark ? "#C0D4E8" : "#1A2438";
   return (
     <div className="db-modal-backdrop" onClick={onClose}>
-      <div className="db-modal" onClick={e=>e.stopPropagation()}>
-        <div className="db-modal-header">
+      <div className="db-modal" onClick={e=>e.stopPropagation()} style={{ background:bg }}>
+        <div className="db-modal-header" style={{ borderBottom:`2px solid ${borderClr}`,background:bg }}>
           <div>
-            <div style={{ fontWeight:700,fontSize:18,color:"#1A2438" }}>{entity.name}</div>
-            <div style={{ fontSize:12,color:"#90A4AE",marginTop:2 }}>Cumplimiento por dominio e indicador</div>
+            <div style={{ fontWeight:700,fontSize:18,color:txtClr }}>{entity.name}</div>
+            <div style={{ fontSize:12,color:dark?"#5A7A9A":"#90A4AE",marginTop:2 }}>Cumplimiento por dominio e indicador</div>
           </div>
           <div style={{ display:"flex",alignItems:"center",gap:10 }}>
-            <span style={{ fontSize:13,color:"#5A6A7A",fontWeight:500 }}>% Obtenido de la Institución</span>
+            <span style={{ fontSize:13,color:dark?"#8AAAC0":"#5A6A7A",fontWeight:500 }}>% Obtenido de la Institución</span>
             <span style={{ fontFamily:"'JetBrains Mono',monospace",fontSize:15,fontWeight:700,color:pctColor(entity.globalPct) }}>{entity.globalPct!=null?`${entity.globalPct.toFixed(1)}%`:"N/A"}</span>
-            <button onClick={onClose} style={{ width:32,height:32,background:"#ECEFF1",borderRadius:"50%",fontSize:18,color:"#546E7A",display:"flex",alignItems:"center",justifyContent:"center" }}>×</button>
+            <button onClick={onClose} style={{ width:32,height:32,background:dark?"#1A2C40":"#ECEFF1",borderRadius:"50%",fontSize:18,color:dark?"#7A9AB8":"#546E7A",display:"flex",alignItems:"center",justifyContent:"center" }}>×</button>
           </div>
         </div>
         <div style={{ padding:20,display:"flex",flexDirection:"column",gap:14 }}>
           {DOMAINS.map(domain=>{
             const domInds=domainIndGlobal?.[domain]||[];
             return(
-              <div key={domain} style={{ border:"1px solid #D0D8E4",borderRadius:12,overflow:"hidden" }}>
-                <div style={{ background:"#F0F4F8",borderBottom:"1px solid #D0D8E4",padding:"8px 16px" }}>
-                  <span style={{ color:"#4A5A6A",fontWeight:700,fontSize:12,textTransform:"uppercase",letterSpacing:.8 }}>{domain}</span>
+              <div key={domain} style={{ border:`1px solid ${dark?"#1E3048":"#D0D8E4"}`,borderRadius:12,overflow:"hidden" }}>
+                <div style={{ background:dark?"#162030":"#F0F4F8",borderBottom:`1px solid ${dark?"#1E3048":"#D0D8E4"}`,padding:"8px 16px" }}>
+                  <span style={{ color:dark?"#8AAAC0":"#4A5A6A",fontWeight:700,fontSize:12,textTransform:"uppercase",letterSpacing:.8 }}>{domain}</span>
                 </div>
                 <table style={{ width:"100%",fontSize:12,borderCollapse:"collapse" }}>
                   <thead>
-                    <tr style={{ background:"#F7FAFE",color:"#5A6A7A",borderBottom:"1px solid #E0EAF2" }}>
+                    <tr style={{ background:dark?"#0F1923":"#F7FAFE",color:dark?"#7A9AB8":"#5A6A7A",borderBottom:`1px solid ${dark?"#1E3048":"#E0EAF2"}` }}>
                       {["Código","Indicador","Valor","Meta","% Entidad"].map(h=>(
-                        <th key={h} style={{ padding:"5px 10px",textAlign:h==="Indicador"?"left":"center",fontWeight:600,fontSize:11,color:"#5A6A7A" }}>{h}</th>
+                        <th key={h} style={{ padding:"5px 10px",textAlign:h==="Indicador"?"left":"center",fontWeight:600,fontSize:11,color:dark?"#7A9AB8":"#5A6A7A" }}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -908,16 +1538,16 @@ function EntityModal({ entity, domainIndGlobal, onClose }) {
                     {domInds.map(ind=>{
                       const cell=entity.cells[`${domain}_${ind.row}`];
                       return(
-                        <tr key={ind.row} style={{ borderTop:"1px solid #E8EEF4" }}>
+                        <tr key={ind.row} style={{ borderTop:`1px solid ${dark?"#1A2C40":"#E8EEF4"}` }}>
                           <td style={{ padding:"7px 10px",color:"#3B6CB7",fontWeight:600,fontFamily:"'JetBrains Mono',monospace",textAlign:"center",fontSize:10 }}>{ind.code}</td>
-                          <td style={{ padding:"7px 10px",color:"#37474F",fontSize:11,whiteSpace:"normal",lineHeight:1.5,maxWidth:280 }}>{ind.indText}</td>
+                          <td style={{ padding:"7px 10px",color:dark?"#A0BDD0":"#37474F",fontSize:11,whiteSpace:"normal",lineHeight:1.5,maxWidth:280 }}>{ind.indText}</td>
                           <td style={{ padding:"7px 10px",textAlign:"center" }}>
-                            {!cell||cell.na?<span style={{ color:"#CFD8DC" }}>N/A</span>
-                              :cell.isBool?<span style={{ color:"#1A2438",fontWeight:500 }}>{cell.boolVal}</span>
+                            {!cell||cell.na?<span style={{ color:dark?"#2A3E54":"#CFD8DC" }}>N/A</span>
+                              :cell.isBool?<span style={{ color:txtClr,fontWeight:500 }}>{cell.boolVal}</span>
                               :<span style={{ fontFamily:"'JetBrains Mono',monospace" }}>{Number.isInteger(cell.real)?cell.real:cell.real.toFixed(2)}</span>}
                           </td>
-                          <td style={{ padding:"7px 10px",textAlign:"center",color:"#90A4AE",fontFamily:"'JetBrains Mono',monospace" }}>{!cell||cell.na||cell.isBool?"—":cell.meta}</td>
-                          <td style={{ padding:"7px 10px",textAlign:"center",color:(!cell||cell.na)?"#CFD8DC":pctColor(cell.pct),fontFamily:"'JetBrains Mono',monospace",fontWeight:600 }}>{!cell||cell.na?"N/A":`${cell.pct.toFixed(1)}%`}</td>
+                          <td style={{ padding:"7px 10px",textAlign:"center",color:dark?"#4A6A80":"#90A4AE",fontFamily:"'JetBrains Mono',monospace" }}>{!cell||cell.na||cell.isBool?"—":cell.meta}</td>
+                          <td style={{ padding:"7px 10px",textAlign:"center",color:(!cell||cell.na)?dark?"#2A3E54":"#CFD8DC":pctColor(cell.pct),fontFamily:"'JetBrains Mono',monospace",fontWeight:600 }}>{!cell||cell.na?"N/A":`${cell.pct.toFixed(1)}%`}</td>
                         </tr>
                       );
                     })}
@@ -939,7 +1569,10 @@ export default function App() {
   const [rawData,setRawData]=useState(null);
   const [selEntity,setSelEntity]=useState(null);
   const [selIndicator,setSelIndicator]=useState(null);
+  const [dark, setDark] = useState(false);
+
   const onData=useCallback((result,fname,raw)=>{setDash(result);setFilename(fname);setRawData(raw);setLastUpdate(new Date().toLocaleString("es-EC",{dateStyle:"short",timeStyle:"short"}));},[]);
+
   const downloadExcel=()=>{
     if (!rawData||!dash) return;
     const wb=XLSX.utils.book_new();
@@ -951,48 +1584,50 @@ export default function App() {
       cr.push([]);
     }
     cr.push(["","PROMEDIO GENERAL","","",+(dash.globalPct?.toFixed(4)??"")]);
-
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cr),"Cálculo_Indicadores");
     const sr=[["ENTIDAD","% GLOBAL",...DOMAINS.map(d=>`% ${d}`)],
       ...dash.entities.map(e=>[e.name,e.globalPct!=null?+(e.globalPct.toFixed(2)):"",
-        ...DOMAINS.map(d=>e.domainPcts[d]!=null?+(e.domainPcts[d].toFixed(2)):"")])]  ;
+        ...DOMAINS.map(d=>e.domainPcts[d]!=null?+(e.domainPcts[d].toFixed(2)):"")])];
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sr),"Resumen_Entidades");
     XLSX.writeFile(wb,(filename||"Reporte").replace(/\.xlsx?$/,"")+"_CALCULADO.xlsx");
   };
+
   return (
     <>
-      <style>{STYLES}</style>
+      <style>{getStyles(dark)}</style>
       <div className="db-root">
-        <AdminBar onData={onData} lastUpdate={lastUpdate} totalEntities={dash?.totalEntities??0}/>
+        <AdminBar onData={onData} lastUpdate={lastUpdate} totalEntities={dash?.totalEntities??0} dark={dark} onToggleDark={()=>setDark(d=>!d)}/>
         <main className="db-main">
           {!dash?(
             <div className="db-empty">
-              <h2 style={{ fontWeight:700,color:"#37474F",fontSize:22,margin:"8px 0" }}>Sin datos cargados</h2>
-              <p style={{ color:"#90A4AE",fontSize:14,maxWidth:400,lineHeight:1.6 }}>Sube el archivo Excel de indicadores.<br/>El sistema detectará automáticamente los indicadores y calculará los resultados.</p>
-              <div style={{ marginTop:24,padding:"14px 20px",background:"#F7FAFE",borderRadius:12,border:"1px solid #D8E3F0",maxWidth:480,fontSize:12,color:"#546E7A",textAlign:"left" }}>
-                <div style={{ fontWeight:600,color:"#37474F",marginBottom:8 }}>Formato esperado:</div>
+              <h2 style={{ fontWeight:700,color:dark?"#7A9AB8":"#37474F",fontSize:22,margin:"8px 0" }}>Sin datos cargados</h2>
+              <p style={{ color:dark?"#4A6A80":"#90A4AE",fontSize:14,maxWidth:400,lineHeight:1.6 }}>Sube el archivo Excel de indicadores.<br/>El sistema detectará automáticamente los indicadores y calculará los resultados.</p>
+              <div style={{ marginTop:24,padding:"14px 20px",background:dark?"#131E2C":"#F7FAFE",borderRadius:12,border:`1px solid ${dark?"#1E3048":"#D8E3F0"}`,maxWidth:480,fontSize:12,color:dark?"#6A8AA0":"#546E7A",textAlign:"left" }}>
+                <div style={{ fontWeight:600,color:dark?"#9AAEC0":"#37474F",marginBottom:8 }}>Formato esperado:</div>
                 <div>• Columna DOMINIO: CONTEXTO / DATOS / IMPACTO / USO</div>
                 <div>• Columna INDICADOR: texto descriptivo</div>
                 <div>• Columnas siguientes: nombre de entidad con valores (SI/NO o valor/meta)</div>
               </div>
             </div>
           ):(
-<>
-              {/* SECCIÓN 1: Spider Chart + 4 Domain Gauges */}
+            <>
+              {/* ── Portal Section: CKAN live + GA ── PRIMERO, arriba del todo */}
+              <PortalSection dark={dark}/>
+
               <div className="db-top-panel" style={{ flexDirection:"column",gap:20 }}>
                 <div style={{ display:"flex",gap:24,flexWrap:"wrap",alignItems:"flex-start" }}>
                   <div className="db-radar-col">
-                    <div style={{ fontSize:11,color:"#78909C",fontWeight:600,textTransform:"uppercase",letterSpacing:1 }}>Cumplimiento Global</div>
-                    <div style={{ fontSize:46,fontWeight:800,color:"#1A2438",lineHeight:1,fontFamily:"'JetBrains Mono',monospace" }}>{dash.radarGlobalPct.toFixed(1)}%</div>
-                    <div style={{ fontSize:11,color:"#60676b",marginBottom:4 }}>{dash.radarCount} inst. con responsable · {dash.totalEntities} totales</div>
-                    <RadarChart indicatorData={dash.radarIndicatorGlobal} totalCount={dash.radarCount} size={200}/>
+                    <div style={{ fontSize:11,color:dark?"#5A7A9A":"#78909C",fontWeight:600,textTransform:"uppercase",letterSpacing:1 }}>Cumplimiento Global</div>
+                    <div style={{ fontSize:46,fontWeight:800,color:dark?"#C8DCF0":"#1A2438",lineHeight:1,fontFamily:"'JetBrains Mono',monospace" }}>{dash.radarGlobalPct.toFixed(1)}%</div>
+                    <div style={{ fontSize:11,color:dark?"#5A7A9A":"#60676b",marginBottom:4 }}>{dash.radarCount} inst. con responsable · {dash.totalEntities} totales</div>
+                    <RadarChart indicatorData={dash.radarIndicatorGlobal} totalCount={dash.radarCount} size={200} dark={dark}/>
                     <div style={{ display:"flex",flexWrap:"wrap",gap:"6px 14px",justifyContent:"center",marginTop:6 }}>
                       {DOMAINS.map(d=>{
                         const pct = dash.radarDomainGlobal[d];
                         return (
                           <div key={d} style={{ display:"flex",alignItems:"center",gap:5 }}>
                             <div style={{ width:9,height:9,borderRadius:2,background:DCFG[d].color,flexShrink:0 }}/>
-                            <span style={{ fontSize:10,color:"#5A6A7A",fontWeight:500 }}>{d}</span>
+                            <span style={{ fontSize:10,color:dark?"#7A9AB8":"#5A6A7A",fontWeight:500 }}>{d}</span>
                             <span style={{ fontSize:10,fontFamily:"'JetBrains Mono',monospace",fontWeight:700,color:DCFG[d].color }}>{pct!=null?`${pct.toFixed(1)}%`:"—"}</span>
                           </div>
                         );
@@ -1002,35 +1637,33 @@ export default function App() {
                   <div className="db-divider"/>
                   <div style={{ flex:1,minWidth:280 }}>
                     <div className="db-charts-grid">
-                      {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash}/>)}
+                      {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark}/>)}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* SECCIÓN 2: Google Analytics + Capacitaciones + Eventos + Publicaciones */}
-              <div style={{ background:"white",borderRadius:16,boxShadow:"0 2px 16px rgba(59,108,183,.08)",padding:"20px 24px",border:"1px solid #D8E6F2" }}>
-                <div style={{ fontSize:11,color:"#78909C",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:14 }}>Indicadores Clave de Actividad</div>
-                <BottomChartsSection dash={dash}/>
+
+              <div style={{ background:dark?"#131E2C":"white",borderRadius:16,boxShadow:dark?"0 2px 16px rgba(0,0,0,.3)":"0 2px 16px rgba(59,108,183,.08)",padding:"20px 24px",border:`1px solid ${dark?"#1E3048":"#D8E6F2"}` }}>
+                <div style={{ fontSize:11,color:dark?"#5A7A9A":"#78909C",fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:14 }}>Indicadores Clave de Actividad</div>
+                <BottomChartsSection dash={dash} dark={dark}/>
               </div>
 
-              {/* Leyenda */}
               <div style={{ display:"flex",gap:16,flexWrap:"wrap",alignItems:"center",padding:"0 4px" }}>
                 {[[CLR_OK,"Cumplido"],[CLR_MID,"Parcialmente cumplido"],[CLR_WARN,"Sin cumplir"],[CLR_NA,"N/A"]].map(([c,l])=>(
                   <div key={l} style={{ display:"flex",alignItems:"center",gap:6 }}>
                     <div style={{ width:12,height:12,borderRadius:"50%",background:c,flexShrink:0 }}/>
-                    <span style={{ fontSize:11,color:"#5A6A7A" }}>{l}</span>
+                    <span style={{ fontSize:11,color:dark?"#7A9AB8":"#5A6A7A" }}>{l}</span>
                   </div>
                 ))}
               </div>
 
-              {/* SECCIÓN 3: Tabla */}
-              <MainTable entities={dash.entities} domainIndGlobal={dash.domainIndGlobal} domainGlobal={dash.domainGlobal} onSelectEntity={setSelEntity} onDownload={downloadExcel} hasData={!!rawData}/>
+              <MainTable entities={dash.entities} domainIndGlobal={dash.domainIndGlobal} domainGlobal={dash.domainGlobal} onSelectEntity={setSelEntity} onDownload={downloadExcel} hasData={!!rawData} dark={dark}/>
             </>
           )}
         </main>
-        <EntityModal entity={selEntity} domainIndGlobal={dash?.domainIndGlobal} onClose={()=>setSelEntity(null)}/>
-        {selIndicator&&<IndicatorPanel indicator={selIndicator} entities={dash?.entities??[]} onClose={()=>setSelIndicator(null)}/>}
+        <EntityModal entity={selEntity} domainIndGlobal={dash?.domainIndGlobal} onClose={()=>setSelEntity(null)} dark={dark}/>
+        {selIndicator&&<IndicatorPanel indicator={selIndicator} entities={dash?.entities??[]} onClose={()=>setSelIndicator(null)} dark={dark}/>}
       </div>
     </>
   );
