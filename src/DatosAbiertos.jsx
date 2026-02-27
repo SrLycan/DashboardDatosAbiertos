@@ -480,10 +480,10 @@ function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7",
             onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}/>}
           {dNo>0&&<path d={arc(dSi,dSi+dNo,OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
             onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}/>}
-          <text x={cx} y={cy-10} textAnchor="middle" fontSize="9" fill={textColor} fontFamily="'Outfit',sans-serif">
+          <text x={cx} y={cy-14} textAnchor="middle" fontSize="9" fill={textColor} fontFamily="'Outfit',sans-serif">
             {hovered==="si" ? labelSi : hovered==="no" ? labelNo : "Cumplen"}
           </text>
-          <text x={cx} y={cy+12} textAnchor="middle" fontSize="24" fontWeight="800" fill={numColor} fontFamily="'JetBrains Mono',monospace">
+          <text x={cx} y={cy+10} textAnchor="middle" fontSize="24" fontWeight="800" fill={numColor} fontFamily="'JetBrains Mono',monospace">
             {hovered==="si" ? `${siPct}%` : hovered==="no" ? `${noPct}%` : valueSi}
           </text>
         </svg>
@@ -923,7 +923,7 @@ function CKANOrgsCard({ ckan, dark }) {
   const BAR  = ["#3B6CB7","#4E7AB2","#5B7FA6","#6A8FB8","#4EB2AE","#3B8FA8"];
 
   return (
-    <PortalCard dark={dark} title="Top instituciones publicadoras">
+    <PortalCard dark={dark} title="Top Instituciones Publicadoras">
       {loading && [90,75,60,45,35,25].map((w,i) => (
         <div key={i} style={{ display:"flex",alignItems:"center",gap:5 }}>
           <Skel w="38%" h={9} dark={dark}/>
@@ -1048,7 +1048,7 @@ function CKANPopularCard({ ckan, dark }) {
   const titleText = mode === "popular"
     ? "Datos más visitados"
     : mode === "groups"
-      ? "Datos por temática"
+      ? "Grupo de Datos por Temática"
       : "Actividad del portal";
 
   return (
@@ -1425,7 +1425,7 @@ function EcuadorRegionMap({ geoCount, groups, loading, dark }) {
 // ── Card A1: Datos Geográficos (FIX #1) ──────────────────────────────────────
 function GeoDataCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
-  const color = "#4EB2AE";
+  const color = "#f0850b";
   const lbl   = dark ? "#8AACCB" : "#445566";
   const allGroups = data?.groups || [];
   const geoGroup  = data?.geo_group || allGroups.find(g =>
@@ -1454,7 +1454,7 @@ function GeoDataCard({ ckan, dark }) {
 
 // ── Card A2: Google Analytics (placeholder) ───────────────────────────────────
 function GASpecialtyCard({ dark }) {
-  const color = "#3B6CB7";
+  const color = "#f0850b";
   const lbl   = dark ? "#8AACCB" : "#445566";
   const mockW = [38,52,44,68,58,72,50,84,66,78,55,90];
 
@@ -1496,7 +1496,7 @@ function GASpecialtyCard({ dark }) {
 // ── FIX #2: Datos Ambientales — últimas 3 publicaciones env + imagen a la izquierda ──
 function EnvDataCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
-  const color = "#5B9A3B";
+  const color = "#f0850b";
   const lbl   = dark ? "#8AACCB" : "#445566";
   const rowBg  = dark ? "rgba(255,255,255,.04)" : "rgba(255,255,255,.7)";
   const rowBdr = dark ? "#253545" : "#C8D8EC";
@@ -1769,10 +1769,6 @@ function PortalSection({ dark }) {
       {/* ── ROW 1: 3 Specialty Cards — más grandes ── */}
       <div style={{ background:bg, borderRadius:16, boxShadow:shd,
         padding:"16px 24px", border:`1px solid ${bdr}` }}>
-        <div style={{ fontSize:11,color:ttl,fontWeight:700,textTransform:"uppercase",
-          letterSpacing:.8,marginBottom:12 }}>
-          Datos Especializados
-        </div>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:16 }}>
           <GeoDataCard   ckan={ckan} dark={dark}/>
           <GASpecialtyCard dark={dark}/>
@@ -1842,9 +1838,9 @@ function NumericTotalCard({ title, code, domain, entities, indicators, dark, col
         <div style={{ fontSize:9,color:lblClr,lineHeight:1.5 }}>
           {unit}<br/>
           <span style={{ fontSize:8,color:dark?"#5A7A9A":"#90A4AE" }}>
-            {entitiesWithValue} de {entities.length} inst.
+            De {entitiesWithValue} Institutos.
           </span>
-        </div>
+        </div> 
       </div>
       <div style={{ position:"relative",zIndex:1,display:"flex",flexDirection:"column",gap:4,flex:1,justifyContent:"center" }}>
         {top5.length === 0 && (
@@ -1876,11 +1872,11 @@ function BottomChartsSection({ dash, dark }) {
   return (
     <div style={{ display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12 }}>
       <NumericTotalCard title="Capacitaciones realizadas" code="C-002" domain="CONTEXTO"
-        entities={entities} indicators={indicators} dark={dark} colorBar="#3B6CB7" unit="capacitaciones"/>
+        entities={entities} indicators={indicators} dark={dark} colorBar="#3B6CB7" unit="Capacitaciones"/>
       <NumericTotalCard title="Publicaciones científicas" code="I-002" domain="IMPACTO"
-        entities={entities} indicators={indicators} dark={dark} colorBar="#C0582A" unit="publicaciones"/>
+        entities={entities} indicators={indicators} dark={dark} colorBar="#C0582A" unit="Publicaciones"/>
       <NumericTotalCard title="Iniciativas colaborativas" code="I-001" domain="IMPACTO"
-        entities={entities} indicators={indicators} dark={dark} colorBar="#3B8FA8" unit="iniciativas"/>
+        entities={entities} indicators={indicators} dark={dark} colorBar="#3B8FA8" unit="Iniciativas"/>
     </div>
   );
 }
