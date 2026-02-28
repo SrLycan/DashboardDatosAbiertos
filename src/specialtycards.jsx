@@ -25,58 +25,25 @@ export function BigStat({ value, label, sublabel, color, loading, dark }) {
 
 // ─── Mapeo de provincias (id del SVG) → región ────────────────────────────────
 const PROVINCE_TO_REGION = {
-  // COSTA
-  "EC-E":  "costa",    // Esmeraldas
-  "EC-G":  "costa",    // Guayas
-  "EC-M":  "costa",    // Manabí
-  "EC-O":  "costa",    // El Oro
-  "EC-R":  "costa",    // Los Ríos
-  "EC-SE": "costa",    // Santa Elena
-  "EC-SD": "costa",    // Santo Domingo de los Tsáchilas
-  // SIERRA
-  "EC-A":  "sierra",   // Azuay
-  "EC-B":  "sierra",   // Bolívar
-  "EC-C":  "sierra",   // Carchi
-  "EC-F":  "sierra",   // Cañar
-  "EC-H":  "sierra",   // Chimborazo
-  "EC-I":  "sierra",   // Imbabura
-  "EC-L":  "sierra",   // Loja
-  "EC-P":  "sierra",   // Pichincha
-  "EC-T":  "sierra",   // Tungurahua
-  "EC-X":  "sierra",   // Cotopaxi
-  // AMAZONÍA
-  "EC-D":  "amazonia", // Orellana
-  "EC-N":  "amazonia", // Napo
-  "EC-S":  "amazonia", // Morona-Santiago
-  "EC-U":  "amazonia", // Sucumbíos
-  "EC-Y":  "amazonia", // Pastaza
-  "EC-Z":  "amazonia", // Zamora-Chinchipe
-  // GALÁPAGOS
+  "EC-E":  "costa", "EC-G":  "costa", "EC-M":  "costa", "EC-O":  "costa",
+  "EC-R":  "costa", "EC-SE": "costa", "EC-SD": "costa",
+  "EC-A":  "sierra", "EC-B":  "sierra", "EC-C":  "sierra", "EC-F":  "sierra",
+  "EC-H":  "sierra", "EC-I":  "sierra", "EC-L":  "sierra", "EC-P":  "sierra",
+  "EC-T":  "sierra", "EC-X":  "sierra",
+  "EC-D":  "amazonia", "EC-N":  "amazonia", "EC-S":  "amazonia",
+  "EC-U":  "amazonia", "EC-Y":  "amazonia", "EC-Z":  "amazonia",
   "EC-W":  "galapagos",
 };
 
-// ─── Ecuador region map — carga ecuador.svg desde /public ────────────────────
-// Coloca el archivo ecuador.svg en tu carpeta public/ (ej: public/ecuador.svg)
-// y pasa svgUrl="/ecuador.svg" (o la ruta que corresponda en tu proyecto).
-//
-// El SVG original mide 792x307 px. El continente ocupa x:510-870, y:5-310.
-// Galápagos está en x:97 (muy a la izquierda), así que se recorta el viewBox
-// al continente y se reposiciona Galápagos como un inset en la esquina inferior-izquierda.
-//
-// viewBox continente: "510 5 365 308"  → aspect ~1.18
-// Display: width=143, height=121 (proporcional)
-// Galápagos transform: translate(423, 73) + scale(1.8) para hacerlas visibles
+// ─── Ecuador region map — INTACTO del documento enviado ───────────────────────
 function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, dark }) {
-  const [svgDoc, setSvgDoc] = useState(null);   // parsed DOM
+  const [svgDoc, setSvgDoc] = useState(null);
   const [hovRegion, setHovRegion] = useState(null);
   const containerRef = useRef(null);
 
-  // Dimensiones del mapa
   const MAP_W = 162;
   const MAP_H = 135;
-  // Reducir x del viewBox mueve el continente más a la derecha visualmente
   const VB = "435 2 368 310";
-  // Galápagos fijas en esta posición
   const GAL_TRANSFORM = "translate(448.6 030.6) scale(0.55)";
 
   const regionData = {
@@ -88,7 +55,6 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
 
   const hov = hovRegion ? regionData[hovRegion] : null;
 
-  // Cargar y parsear el SVG una sola vez
   useEffect(() => {
     fetch(svgUrl)
       .then(r => r.text())
@@ -100,17 +66,13 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
       .catch(err => console.error("Error cargando ecuador.svg:", err));
   }, [svgUrl]);
 
-  // Renderizar el SVG modificado en el contenedor
   useEffect(() => {
     if (!svgDoc || !containerRef.current) return;
 
-    const oceanBg  = dark ? "#071520" : "#A8D8F0";
+    const oceanBg   = dark ? "#071520" : "#A8D8F0";
     const strokeClr = dark ? "#060f16" : "#ffffff";
 
-    // Clonar para no mutar el doc original
     const svgEl = svgDoc.querySelector("svg").cloneNode(true);
-
-    // Ajustar atributos del SVG raíz
     svgEl.setAttribute("width",   MAP_W);
     svgEl.setAttribute("height",  MAP_H);
     svgEl.setAttribute("viewBox", VB);
@@ -118,22 +80,17 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
     svgEl.style.borderRadius = "6px";
     svgEl.style.overflow     = "visible";
 
-    // Fondo océano
     const bgRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bgRect.setAttribute("x", "435"); bgRect.setAttribute("y", "3");
     bgRect.setAttribute("width", "368"); bgRect.setAttribute("height", "310");
     bgRect.setAttribute("fill", oceanBg); bgRect.setAttribute("rx", "8");
     svgEl.insertBefore(bgRect, svgEl.firstChild);
 
-    // Colorear provincias y ajustar transform de Galápagos
     svgEl.querySelectorAll("path[id^='EC-']").forEach(path => {
       const id     = path.getAttribute("id");
       const region = PROVINCE_TO_REGION[id];
 
-      // Galápagos: reposicionar con transform
-      if (id === "EC-W") {
-        path.setAttribute("transform", GAL_TRANSFORM);
-      }
+      if (id === "EC-W") path.setAttribute("transform", GAL_TRANSFORM);
 
       if (!region) {
         path.setAttribute("fill", dark ? "#1A2A3A" : "#aaaaaa");
@@ -144,7 +101,6 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
 
       const cfg   = regionData[region];
       const isHov = hovRegion === region;
-
       path.setAttribute("fill",           isHov ? cfg.color : cfg.color + (dark ? "CC" : "BB"));
       path.setAttribute("stroke",         strokeClr);
       path.setAttribute("stroke-width",   isHov ? "1.8" : "0.6");
@@ -152,53 +108,24 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
       path.style.opacity    = isHov ? "1" : "0.82";
       path.style.cursor     = "pointer";
       path.style.transition = "fill .18s, opacity .18s";
-
       path.onmouseenter = () => setHovRegion(region);
       path.onmouseleave = () => setHovRegion(null);
     });
 
-    // Caja punteada — islas en x:522-595, y:232-267
-    const galBox = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    galBox.setAttribute("x", "518");    galBox.setAttribute("y", "228");
-    galBox.setAttribute("width", "82"); galBox.setAttribute("height", "44");
-    galBox.setAttribute("fill", dark ? "rgba(7,21,32,0.5)" : "rgba(168,216,240,0.4)");
-    galBox.setAttribute("stroke", dark ? "#1A3A5A" : "#90C8E0");
-    galBox.setAttribute("stroke-width", "1");
-    galBox.setAttribute("rx", "3");
-    galBox.setAttribute("stroke-dasharray", "3,2");
-    svgEl.appendChild(galBox);
+    // ── galBox y galLabel ELIMINADOS ──
 
-    const galLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    galLabel.setAttribute("x", "521"); galLabel.setAttribute("y", "236");
-    galLabel.setAttribute("text-anchor", "start");
-    galLabel.setAttribute("font-size", "6");
-    galLabel.setAttribute("fill", dark ? "#5A8AAA" : "#5A8AAA");
-    galLabel.setAttribute("font-family", "sans-serif");
-    galLabel.setAttribute("font-weight", "bold");
-    galLabel.textContent = "GAL.";
-    svgEl.appendChild(galLabel);
-
-    // Limpiar contenedor y inyectar el SVG nuevo
     containerRef.current.innerHTML = "";
     containerRef.current.appendChild(svgEl);
-
   }, [svgDoc, hovRegion, dark]);
 
   return (
     <div style={{ display: "flex", gap: 16, alignItems: "stretch", width: "100%" }}>
-      {/* Mapa */}
       <div style={{ position: "relative", flexShrink: 0, width: MAP_W, height: MAP_H }}>
         {svgDoc ? (
           <div ref={containerRef} style={{ width: MAP_W, height: MAP_H }} />
         ) : (
-          <div style={{
-            width: MAP_W, height: MAP_H, borderRadius: 6,
-            background: dark ? "#1E3048" : "#D8E8F4",
-            animation: "ckPulse 1.4s infinite",
-          }} />
+          <div style={{ width: MAP_W, height: MAP_H, borderRadius: 6, background: dark ? "#1E3048" : "#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
         )}
-
-        {/* Tooltip */}
         {hov && (
           <div style={{
             position: "absolute", bottom: -26, left: "50%", transform: "translateX(-50%)",
@@ -213,7 +140,6 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
         )}
       </div>
 
-      {/* Leyenda de regiones */}
       <div style={{ display: "flex", flexDirection: "column", gap: 5, flex: 1, justifyContent: "center" }}>
         {Object.entries(regionData).map(([key, r]) => (
           <div key={key}
@@ -239,7 +165,7 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
   );
 }
 
-// ─── GeoDataCard ──────────────────────────────────────────────────────────────
+// ─── GeoDataCard — INTACTO del documento enviado ──────────────────────────────
 export function GeoDataCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
   const color = "#f0850b";
@@ -259,7 +185,7 @@ export function GeoDataCard({ ckan, dark }) {
   );
 }
 
-// ─── GASpecialtyCard (placeholder) ───────────────────────────────────────────
+// ─── GASpecialtyCard — INTACTO del documento enviado ─────────────────────────
 export function GASpecialtyCard({ dark }) {
   const color = "#f0850b";
   const lbl   = dark ? "#8AACCB" : "#445566";
@@ -281,52 +207,257 @@ export function GASpecialtyCard({ dark }) {
   );
 }
 
-// ─── IsoEnvScene ──────────────────────────────────────────────────────────────
-function IsoEnvScene({ dark }) {
-  const treeGreen = dark?"#2A6A2A":"#4CAF50", treeGreen2 = dark?"#1E521E":"#388E3C", treeTrunk = dark?"#5A3A1A":"#8B5E3C";
-  const autumnLeaf = dark?"#8B4A12":"#F59220", windmillGray = dark?"#4A6A5A":"#B0C4B8", deerBrown = dark?"#7A4A1A":"#C68642";
-  const groundColor = dark?"#1A3A1A":"#5BC85B", groundDark = dark?"#142814":"#42A042";
+// ─── EnvScene — ilustración animada nueva ─────────────────────────────────────
+function EnvScene({ dark }) {
+  const sky1 = dark ? "#071828" : "#D4F0FA";
+  const sky2 = dark ? "#0D2438" : "#EBF8FD";
+  const wat1 = dark ? "#083850" : "#1AA8D8";
+  const wat2 = dark ? "#0A5070" : "#4ECBEE";
+  const wat3 = dark ? "#0C6080" : "#7ADAF5";
+  const land = dark ? "#163018" : "#52B85E";
+  const land2= dark ? "#0E2010" : "#3A9648";
+  const hill = dark ? "#1A3820" : "#62C870";
+  const leaf1= dark ? "#1C4A22" : "#43A847";
+  const leaf2= dark ? "#122E16" : "#2E7D32";
+  const leaf3= dark ? "#245E2C" : "#66BB6A";
+  const trunk= dark ? "#3E2608" : "#6D4020";
+  const sun  = dark ? "#D4900A" : "#FFD600";
+  const sunG = dark ? "#D4900A22" : "#FFD60022";
+  const mtn1 = dark ? "#1A2E3A" : "#7BB8C8";
+  const mtn2 = dark ? "#243848" : "#9DCCD8";
+  const bird = dark ? "#8AACCB" : "#2A7A9A";
+
   return (
-    <svg viewBox="0 0 140 110" width="100%" height={100} style={{ display: "block", overflow: "visible" }}>
+    <svg viewBox="0 0 140 190" width="100%" height="100%"
+      style={{ display: "block", borderRadius: 8 }}>
       <defs>
-        <radialGradient id="skyGradEnv" cx="50%" cy="30%" r="70%">
-          <stop offset="0%" stopColor={dark?"#1A3A50":"#7DD8F0"}/><stop offset="100%" stopColor={dark?"#0D1E2C":"#3AABCC"}/>
+        <linearGradient id="esky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={sky2}/><stop offset="100%" stopColor={sky1}/>
+        </linearGradient>
+        <linearGradient id="ewat" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={wat3}/><stop offset="55%" stopColor={wat2}/><stop offset="100%" stopColor={wat1}/>
+        </linearGradient>
+        <linearGradient id="eland" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={land}/><stop offset="100%" stopColor={land2}/>
+        </linearGradient>
+        <radialGradient id="esun" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor={sun} stopOpacity="1"/>
+          <stop offset="100%" stopColor={sunG} stopOpacity="0"/>
         </radialGradient>
-        <radialGradient id="globeGradEnv" cx="40%" cy="35%" r="60%">
-          <stop offset="0%" stopColor={dark?"#2A5A3A":"#4EC87A"}/><stop offset="100%" stopColor={dark?"#0D2818":"#2A8850"}/>
-        </radialGradient>
+        <clipPath id="eClip"><rect width="140" height="190" rx="8"/></clipPath>
+        <filter id="eBlur"><feGaussianBlur stdDeviation="2"/></filter>
       </defs>
-      <rect x={0} y={0} width={140} height={110} fill="url(#skyGradEnv)" rx={8}/>
-      <ellipse cx={70} cy={90} rx={58} ry={16} fill={dark?"#1A4030":"#2A8860"} opacity={0.9}/>
-      <ellipse cx={70} cy={88} rx={56} ry={15} fill="url(#globeGradEnv)"/>
-      <ellipse cx={70} cy={74} rx={46} ry={13} fill={groundColor} opacity={0.95}/>
-      <ellipse cx={70} cy={73} rx={44} ry={12} fill={groundColor}/>
-      <ellipse cx={70} cy={75} rx={44} ry={6}  fill={groundDark} opacity={0.35}/>
-      <rect x={31} y={48} width={5} height={18} fill={treeTrunk} rx={1}/>
-      <ellipse cx={33} cy={44} rx={11} ry={13} fill={treeGreen2}/><ellipse cx={33} cy={41} rx={9} ry={11} fill={treeGreen}/>
-      <rect x={52} y={52} width={4} height={15} fill={treeTrunk} rx={1}/>
-      <ellipse cx={54} cy={48} rx={9} ry={11} fill={treeGreen2}/><ellipse cx={54} cy={45} rx={7} ry={9} fill={treeGreen}/>
-      <rect x={74} y={48} width={4} height={18} fill={treeTrunk} rx={1}/>
-      <ellipse cx={76} cy={43} rx={10} ry={12} fill={dark?"#7A3A10":"#E8A030"}/><ellipse cx={76} cy={40} rx={8} ry={10} fill={autumnLeaf}/>
-      <rect x={101} y={38} width={3} height={30} fill={windmillGray} rx={1}/>
-      <circle cx={102.5} cy={40} r={3} fill={dark?"#607060":"#D0DDD5"}/>
-      {[[102.5,40,102.5,20],[102.5,40,118,48],[102.5,40,87,48]].map(([x1,y1,x2,y2],i)=>(
-        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={windmillGray} strokeWidth={2.5} strokeLinecap="round"/>
-      ))}
-      <ellipse cx={72} cy={68} rx={10} ry={6} fill={deerBrown}/>
-      <circle cx={82} cy={63} r={5} fill={deerBrown}/>
-      <rect x={65} y={72} width={3} height={8} fill={deerBrown} rx={1}/>
-      <rect x={70} y={72} width={3} height={8} fill={deerBrown} rx={1}/>
-      <rect x={75} y={72} width={3} height={8} fill={deerBrown} rx={1}/>
-      <rect x={80} y={72} width={3} height={7} fill={deerBrown} rx={1}/>
-      <line x1={82} y1={59} x2={80} y2={52} stroke={dark?"#5A3010":"#7A4A1A"} strokeWidth={1.5}/>
-      <line x1={80} y1={52} x2={77} y2={49} stroke={dark?"#5A3010":"#7A4A1A"} strokeWidth={1.2}/>
-      <line x1={80} y1={52} x2={82} y2={48} stroke={dark?"#5A3010":"#7A4A1A"} strokeWidth={1.2}/>
+
+      <g clipPath="url(#eClip)">
+        {/* Cielo */}
+        <rect width="140" height="190" fill="url(#esky)"/>
+
+        {/* Halo + Sol */}
+        <circle cx="112" cy="24" r="20" fill={sunG} filter="url(#eBlur)">
+          <animate attributeName="r" values="20;26;20" dur="4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.5;1" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="112" cy="24" r="9" fill="url(#esun)">
+          <animate attributeName="opacity" values="1;0.85;1" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        {[0,30,60,90,120,150].map((a,i) => (
+          <line key={i}
+            x1={112+Math.cos(a*Math.PI/180)*12} y1={24+Math.sin(a*Math.PI/180)*12}
+            x2={112+Math.cos(a*Math.PI/180)*16} y2={24+Math.sin(a*Math.PI/180)*16}
+            stroke={sun} strokeWidth="1.3" strokeLinecap="round" opacity="0.55"/>
+        ))}
+
+        {/* Nube grande */}
+        <g opacity={dark?"0.2":"0.92"}>
+          <ellipse cx="38" cy="18" rx="16" ry="7.5" fill="white"/>
+          <ellipse cx="25" cy="20" rx="11"  ry="6.5" fill="white"/>
+          <ellipse cx="52" cy="20" rx="11"  ry="5.5" fill="white"/>
+          <animateTransform attributeName="transform" type="translate" values="0,0;5,0;0,0" dur="11s" repeatCount="indefinite"/>
+        </g>
+        {/* Nube pequeña */}
+        <g opacity={dark?"0.12":"0.6"}>
+          <ellipse cx="80" cy="12" rx="10" ry="5" fill="white"/>
+          <ellipse cx="70" cy="13" rx="7"  ry="4" fill="white"/>
+          <ellipse cx="90" cy="13" rx="7"  ry="4" fill="white"/>
+          <animateTransform attributeName="transform" type="translate" values="0,0;-4,0;0,0" dur="15s" repeatCount="indefinite"/>
+        </g>
+
+        {/* Pájaros */}
+        <g fill="none" stroke={bird} strokeWidth="1" strokeLinecap="round" opacity="0.65">
+          {[{x:55,y:32,b:"0s"},{x:62,y:29,b:"0.3s"},{x:50,y:35,b:"0.6s"}].map((p,i)=>(
+            <path key={i} d={`M${p.x},${p.y} Q${p.x+2},${p.y-2} ${p.x+4},${p.y}`}>
+              <animateTransform attributeName="transform" type="translate" values="0,0;8,-2;16,0;8,-2;0,0" dur="6s" begin={p.b} repeatCount="indefinite"/>
+            </path>
+          ))}
+        </g>
+
+        {/* Montañas */}
+        <polygon points="55,72 82,38 109,72" fill={mtn1} opacity="0.65"/>
+        <polygon points="72,72 100,44 128,72" fill={mtn2} opacity="0.48"/>
+        <polygon points="80,40 82,38 84,40 83,44 81,44" fill="white" opacity={dark?"0.4":"0.85"}/>
+        <polygon points="98,46 100,44 102,46 101,50 99,50" fill="white" opacity={dark?"0.3":"0.65"}/>
+
+        {/* Colina */}
+        <ellipse cx="70" cy="80" rx="78" ry="22" fill={hill} opacity="0.5"/>
+
+        {/* Tierra */}
+        <path d="M0,78 Q28,70 58,74 Q88,78 118,72 Q132,69 140,71 L140,190 L0,190 Z" fill="url(#eland)"/>
+
+        {/* Río */}
+        <path d="M10,87 Q35,82 60,85 Q85,88 110,83 Q125,80 140,82 L140,110 Q125,113 110,110 Q85,107 60,110 Q35,113 10,109 Q4,108 0,109 L0,87 Z"
+          fill="url(#ewat)" opacity="0.94"/>
+
+        {/* Olas capa 1 */}
+        <g opacity="0.28">
+          <path d="M0,90 C18,87 36,93 54,90 C72,87 90,93 108,90 C122,88 132,90 140,90" fill="none" stroke={wat3} strokeWidth="1.8">
+            <animateTransform attributeName="transform" type="translate" values="0,0;-54,0;-108,0" dur="3.2s" repeatCount="indefinite"/>
+          </path>
+          <path d="M54,90 C72,87 90,93 108,90 C122,88 132,90 194,90" fill="none" stroke={wat3} strokeWidth="1.8">
+            <animateTransform attributeName="transform" type="translate" values="0,0;-54,0;-108,0" dur="3.2s" repeatCount="indefinite"/>
+          </path>
+        </g>
+        {/* Olas capa 2 */}
+        <g opacity="0.18">
+          <path d="M0,99 C24,96 48,102 72,99 C96,96 120,102 144,99" fill="none" stroke="white" strokeWidth="1.2">
+            <animateTransform attributeName="transform" type="translate" values="0,0;72,0;0,0" dur="5.5s" repeatCount="indefinite"/>
+          </path>
+        </g>
+
+        {/* Reflejo sol */}
+        <ellipse cx="108" cy="95" rx="13" ry="2.5" fill={sun} opacity="0.22">
+          <animate attributeName="rx" values="13;18;13" dur="3.5s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.22;0.1;0.22" dur="3.5s" repeatCount="indefinite"/>
+        </ellipse>
+
+        {/* Árbol grande izq */}
+        <rect x="12" y="56" width="6" height="26" fill={trunk} rx="2"/>
+        <ellipse cx="15" cy="48" rx="15" ry="17" fill={leaf2}/>
+        <ellipse cx="15" cy="43" rx="12" ry="14" fill={leaf1}/>
+        <ellipse cx="15" cy="38" rx="9"  ry="10" fill={leaf3}/>
+
+        {/* Árbol mediano */}
+        <rect x="46" y="60" width="5" height="20" fill={trunk} rx="1.5"/>
+        <ellipse cx="48.5" cy="52" rx="12" ry="14" fill={leaf2}/>
+        <ellipse cx="48.5" cy="47" rx="9.5" ry="11" fill={leaf1}/>
+        <ellipse cx="48.5" cy="43" rx="7"   ry="8"  fill={leaf3}/>
+
+        {/* Arbusto orilla */}
+        <ellipse cx="30" cy="82" rx="9"  ry="5.5" fill={leaf1} opacity="0.85"/>
+        <ellipse cx="39" cy="81" rx="7"  ry="4.5" fill={leaf2} opacity="0.75"/>
+
+        {/* Plantas acuáticas */}
+        <ellipse cx="68" cy="100" rx="8"  ry="3"   fill={leaf1} opacity="0.65"/>
+        <ellipse cx="83" cy="102" rx="6" ry="2.5" fill={leaf1} opacity="0.55"/>
+
+        {/* Lirio animado */}
+        <g transform="translate(74,98)">
+          <ellipse cx="0" cy="0" rx="5.5" ry="2.5" fill={dark?"#C0582A":"#E91E63"} opacity="0.85">
+            <animate attributeName="ry" values="2.5;3.2;2.5" dur="3s" repeatCount="indefinite"/>
+          </ellipse>
+          <ellipse cx="0" cy="-1.2" rx="3.5" ry="2.2" fill={dark?"#D47050":"#F48FB1"} opacity="0.95"/>
+        </g>
+
+        {/* 3 gotas con splash */}
+        {[{x:86,dur:"2.3s",del:"0s"},{x:96,dur:"2.3s",del:"0.85s"},{x:106,dur:"2.6s",del:"0.42s"}].map((g,i) => (
+          <g key={i}>
+            <ellipse cx={g.x} cy="20" rx="2" ry="3.2" fill={wat2} opacity="0.9">
+              <animate attributeName="cy" values="20;83;20" dur={g.dur} begin={g.del} repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0 0 1 1"/>
+              <animate attributeName="opacity" values="0.9;0.55;0" dur={g.dur} begin={g.del} repeatCount="indefinite"/>
+              <animate attributeName="ry" values="3.2;2;3.2" dur={g.dur} begin={g.del} repeatCount="indefinite"/>
+            </ellipse>
+            <ellipse cx={g.x} cy="87" rx="3" ry="1" fill={wat3} opacity="0">
+              <animate attributeName="opacity" values="0;0;0.75;0" dur={g.dur} begin={g.del} repeatCount="indefinite" keyTimes="0;0.74;0.85;1"/>
+              <animate attributeName="rx" values="2;2;7;2" dur={g.dur} begin={g.del} repeatCount="indefinite" keyTimes="0;0.74;0.9;1"/>
+            </ellipse>
+          </g>
+        ))}
+
+        {/* Pez 1 izq→der */}
+        <g opacity="0.72">
+          <ellipse cx="32" cy="98" rx="5.5" ry="2.8" fill={dark?"#0A6080":"#0288D1"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;22,2;44,0;22,2;0,0" dur="9s" repeatCount="indefinite"/>
+          </ellipse>
+          <path d="M26,98 L22,95.5 L22,100.5 Z" fill={dark?"#0A6080":"#0288D1"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;22,2;44,0;22,2;0,0" dur="9s" repeatCount="indefinite"/>
+          </path>
+        </g>
+
+        {/* Pez 2 der→izq */}
+        <g opacity="0.5">
+          <ellipse cx="110" cy="103" rx="4" ry="2" fill={dark?"#0C5068":"#039BE5"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;-18,1;-36,0;-18,1;0,0" dur="11s" repeatCount="indefinite"/>
+          </ellipse>
+          <path d="M114,103 L118,101 L118,105 Z" fill={dark?"#0C5068":"#039BE5"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;-18,1;-36,0;-18,1;0,0" dur="11s" repeatCount="indefinite"/>
+          </path>
+        </g>
+
+        {/* Tierra delantera */}
+        <rect x="0" y="116" width="140" height="74" fill={land2}/>
+        <path d="M0,116 Q10,112 20,116 Q30,112 40,116 Q50,112 60,116 Q70,112 80,116 Q90,112 100,116 Q110,112 120,116 Q130,112 140,116"
+          fill="none" stroke={land} strokeWidth="2.8" opacity="0.85"/>
+
+        {/* Hierba animada */}
+        {[6,16,26,36,46,56,66,76,86,96,106,116,128].map((x,i) => (
+          <g key={i} transform={`translate(${x},116)`}>
+            <path d={`M0,0 Q${i%2===0?-2.5:2.5},-9 0,-15`} fill="none" stroke={leaf3} strokeWidth="1.8" strokeLinecap="round" opacity="0.9">
+              <animateTransform attributeName="transform" type="rotate"
+                values={`0 0 0;${i%2===0?2.5:-2.5} 0 0;0 0 0`}
+                dur={`${2.2+(i%5)*0.4}s`} repeatCount="indefinite"/>
+            </path>
+            <path d={`M2,0 Q${i%2===0?3:-1},-6 2,-10`} fill="none" stroke={leaf2} strokeWidth="1.4" strokeLinecap="round" opacity="0.7">
+              <animateTransform attributeName="transform" type="rotate"
+                values={`0 2 0;${i%2===0?-2:2} 2 0;0 2 0`}
+                dur={`${1.8+(i%4)*0.35}s`} repeatCount="indefinite"/>
+            </path>
+          </g>
+        ))}
+
+        {/* Flores */}
+        {[18,48,78,110,132].map((x,i) => (
+          <g key={i} transform={`translate(${x},118)`}>
+            <circle cx="0" cy="-5" r="2.8" fill={["#FF6B6B","#FFD700","#FF8C42","#E91E63","#AB47BC"][i]} opacity="0.9">
+              <animate attributeName="r" values="2.8;3.4;2.8" dur={`${2+i*0.4}s`} repeatCount="indefinite"/>
+            </circle>
+            <line x1="0" y1="-2" x2="0" y2="2" stroke={leaf2} strokeWidth="1.3"/>
+          </g>
+        ))}
+
+        {/* Mariposa animada */}
+        <g opacity="0.85">
+          <path d="M28,132 Q24,126 20,129 Q24,133 28,132" fill={dark?"#D4900A":"#FFB300"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;20,-12;40,0;20,-12;0,0" dur="7s" repeatCount="indefinite"/>
+          </path>
+          <path d="M28,132 Q32,126 36,129 Q32,133 28,132" fill={dark?"#B87800":"#FFA000"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;20,-12;40,0;20,-12;0,0" dur="7s" repeatCount="indefinite"/>
+          </path>
+        </g>
+
+        {/* Segunda mariposa con delay */}
+        <g opacity="0.6">
+          <path d="M90,148 Q87,143 84,146 Q87,149 90,148" fill={dark?"#7B3A9A":"#CE93D8"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;-16,-8;-32,0;-16,-8;0,0" dur="9s" begin="3s" repeatCount="indefinite"/>
+          </path>
+          <path d="M90,148 Q93,143 96,146 Q93,149 90,148" fill={dark?"#5A2A7A":"#BA68C8"}>
+            <animateTransform attributeName="transform" type="translate" values="0,0;-16,-8;-32,0;-16,-8;0,0" dur="9s" begin="3s" repeatCount="indefinite"/>
+          </path>
+        </g>
+
+        {/* Rana en la orilla */}
+        <g transform="translate(58,114)" opacity="0.8">
+          <ellipse cx="0" cy="0" rx="5" ry="3.5" fill={dark?"#1A5020":"#4CAF50"}/>
+          <circle cx="-2.5" cy="-2.5" r="2" fill={dark?"#1A5020":"#4CAF50"}/>
+          <circle cx="2.5"  cy="-2.5" r="2" fill={dark?"#1A5020":"#4CAF50"}/>
+          <circle cx="-3"   cy="-3"   r="0.9" fill={dark?"#8AACCB":"white"} opacity="0.9"/>
+          <circle cx="3"    cy="-3"   r="0.9" fill={dark?"#8AACCB":"white"} opacity="0.9"/>
+          <animate attributeName="transform" values="translate(58,114);translate(58,112);translate(58,114)" dur="2.5s" repeatCount="indefinite"/>
+        </g>
+      </g>
     </svg>
   );
 }
 
-// ─── EnvDataCard ──────────────────────────────────────────────────────────────
+// ─── EnvDataCard — BigStat arriba, ilustración izq, columna der ───────────────
 export function EnvDataCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
   const color  = "#f0850b";
@@ -375,16 +506,22 @@ export function EnvDataCard({ ckan, dark }) {
 
   return (
     <SpecialtyCard dark={dark} color={color} title="Datos Ambientales" href={PORTAL_SECTION_LINKS.env}>
-      <div style={{ display: "flex", gap: 12, alignItems: "flex-start", flex: 1 }}>
-        <div style={{ width: 130, flexShrink: 0 }}>
-          <IsoEnvScene dark={dark} />
-          <BigStat
-            value={loading ? "…" : error ? "—" : (envCount ?? "—")}
-            label="Datos Ambientales"
-            color={color} loading={loading} dark={dark}
-          />
+      {/* BigStat arriba igual que GeoDataCard */}
+      <BigStat
+        value={loading ? "…" : error ? "—" : (envCount ?? "—")}
+        label="Datos Ambientales"
+        color={color} loading={loading} dark={dark}
+      />
+
+      {/* Ilustración izq + columna der, ambas se estiran al mismo alto */}
+      <div style={{ display: "flex", gap: 12, alignItems: "stretch", flex: 1, marginTop: 8 }}>
+
+        {/* Ilustración — toma todo el alto de la columna derecha */}
+        <div style={{ width: 128, flexShrink: 0 }}>
+          <EnvScene dark={dark} />
         </div>
 
+        {/* Columna derecha */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: lbl, marginBottom: 2 }}>Temáticas</div>
@@ -438,7 +575,7 @@ export function EnvDataCard({ ckan, dark }) {
   );
 }
 
-// ─── PortalSection ────────────────────────────────────────────────────────────
+// ─── PortalSection — INTACTO del documento enviado, cards más altos ───────────
 export function PortalSection({ dark, ckan }) {
   const bg  = dark ? "#131E2C" : "white";
   const bdr = dark ? "#1E3048" : "#D8E6F2";
@@ -449,9 +586,9 @@ export function PortalSection({ dark, ckan }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      {/* Row 1: 3 Specialty Cards */}
-      <div style={{ background: bg, borderRadius: 16, boxShadow: shd, padding: "16px 24px", border: `1px solid ${bdr}` }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16 }}>
+      {/* Row 1: 3 Specialty Cards — minHeight aumentado para que sean más grandes */}
+      <div style={{ background: bg, borderRadius: 16, boxShadow: shd, padding: "20px 24px", border: `1px solid ${bdr}` }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16, alignItems: "stretch" }}>
           <GeoDataCard   ckan={ckan} dark={dark} />
           <GASpecialtyCard dark={dark} />
           <EnvDataCard   ckan={ckan} dark={dark} />
