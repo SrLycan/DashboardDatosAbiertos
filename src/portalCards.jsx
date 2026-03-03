@@ -292,12 +292,7 @@ export function CKANGroupsCard({ ckan, dark }) {
       ))}
       {error && (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center" }}>
-          <div style={{ fontSize: 22 }}>🔌</div>
-          <div style={{ fontSize: 10, color: lblClr, lineHeight: 1.5 }}>API no disponible</div>
-          <a href={PORTAL_URL + "/group"} target="_blank" rel="noopener noreferrer"
-            style={{ fontSize: 10, color: "#3B6CB7", textDecoration: "none", background: dark ? "#162848" : "#EAF2FC", borderRadius: 6, padding: "4px 10px", border: `1px solid ${dark ? "#253545" : "#C8DDF4"}` }}>
-            Ver grupos ↗
-          </a>
+          <div style={{ fontSize: 11, fontWeight: 600, color: lblClr }}>API no disponible</div>
         </div>
       )}
       {!loading && !error && (
@@ -374,7 +369,7 @@ export function CKANOrgsCard({ ckan, dark }) {
       ))}
       {error && (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: lblClr }}>Backend no disponible</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: lblClr }}>API no disponible</div>
         </div>
       )}
       {!loading && !error && orgs.map((o, i) => {
@@ -431,7 +426,7 @@ export function CKANRecentCard({ ckan, dark }) {
       ))}
       {error && (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: lblClr }}>Backend no disponible</div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: lblClr }}>API no disponible</div>
         </div>
       )}
       {!loading && !error && recent.map((d, i) => (
