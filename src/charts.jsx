@@ -3,9 +3,13 @@ import { DCFG, DOMAINS, CODE_DESC, DOMAIN_CHART_LABELS, CODE_SHORT } from "./con
 import { pctColor, getInstLink } from "./utils";
 
 // ─── DiamondChart ─────────────────────────────────────────────────────────────
-export function DiamondChart({ domainData, size = 240, dark, onClick }) {
+export function DiamondChart({ domainData, size = 300, dark, onClick }) {
   const [hov, setHov] = useState(null);
-  const cx = size / 2, cy = size / 2, maxR = size / 2 - 28;
+  // Increased default size from 240→300 and adjusted padding
+  const PAD = 48;
+  const svgW = size + PAD * 2;
+  const svgH = size + PAD * 2;
+  const cx = svgW / 2, cy = svgH / 2, maxR = size / 2;
   const domainKeys = ["CONTEXTO", "DATOS", "IMPACTO", "USO"];
   const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
   const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -21,15 +25,21 @@ export function DiamondChart({ domainData, size = 240, dark, onClick }) {
     return pt(angles[i], maxR * v);
   });
 
-  const labelPositions = [
-    { d: "CONTEXTO", x: cx,             y: cy - maxR - 18, anchor: "middle" },
-    { d: "DATOS",    x: cx + maxR + 22, y: cy + 4,         anchor: "start"  },
-    { d: "IMPACTO",  x: cx,             y: cy + maxR + 18, anchor: "middle" },
-    { d: "USO",      x: cx - maxR - 22, y: cy + 4,         anchor: "end"    },
-  ];
-
   const allVals = domainKeys.map(d => domainData[d]).filter(v => v != null);
   const globalAvg = allVals.length > 0 ? allVals.reduce((a, b) => a + b, 0) / allVals.length : null;
+
+  // Tooltip for hovered domain — shown on the LEFT side of chart
+  const hovTooltip = hov ? (() => {
+    const idx = domainKeys.indexOf(hov);
+    const [px, py] = dataPoints[idx];
+    const pct = domainData[hov];
+    const color = DCFG[hov].color;
+    const boxW = 110, boxH = 44;
+    // Always show to the LEFT of the chart area
+    const bx = 4;
+    const by = Math.max(4, Math.min(py - boxH / 2, svgH - boxH - 4));
+    return { hov, px, py, pct, color, bx, by, boxW, boxH };
+  })() : null;
 
   return (
     <div
@@ -37,9 +47,11 @@ export function DiamondChart({ domainData, size = 240, dark, onClick }) {
       style={{ cursor: "pointer", display: "inline-flex", flexDirection: "column", alignItems: "center" }}
       title="Clic para ver detalle por indicador"
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}
-        style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8 }}>
-
+      <svg
+        width={svgW} height={svgH}
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8 }}
+      >
         {levels.map((lv, li) => (
           <polygon key={lv}
             points={angles.map(a => pt(a, maxR * lv)).map(([x, y]) => `${x},${y}`).join(" ")}
@@ -56,19 +68,13 @@ export function DiamondChart({ domainData, size = 240, dark, onClick }) {
           fill="rgba(59,108,183,0.18)" stroke="#3B6CB7" strokeWidth="2"
           strokeLinejoin="round" strokeDasharray="5,3" />
 
+        {/* Domain labels around diamond — CONTEXTO / DATOS / IMPACTO / USO */}
         {domainKeys.map((d, i) => {
-          const [px, py] = dataPoints[i];
-          const color = DCFG[d].color;
-          const isH = hov === d;
-          return (
-            <circle key={d} cx={px} cy={py} r={isH ? 7 : 5}
-              fill={color} stroke="white" strokeWidth="1.8"
-              style={{ cursor: "pointer", transition: "r .15s" }}
-              onMouseEnter={() => setHov(d)} onMouseLeave={() => setHov(null)} />
-          );
-        })}
-
-        {labelPositions.map(({ d, x, y, anchor }) => {
+          const labelR = maxR + 22;
+          const [lx, ly] = pt(angles[i], labelR);
+          let anchor = "middle";
+          if (lx < cx - 8) anchor = "end";
+          if (lx > cx + 8) anchor = "start";
           const color = DCFG[d].color;
           const pct = domainData[d];
           const isH = hov === d;
@@ -76,35 +82,88 @@ export function DiamondChart({ domainData, size = 240, dark, onClick }) {
             <g key={d} onMouseEnter={() => setHov(d)} onMouseLeave={() => setHov(null)} style={{ cursor: "pointer" }}>
               {isH && (
                 <rect
-                  x={anchor==="end" ? x-62 : anchor==="start" ? x-4 : x-31}
-                  y={y-16} width={64} height={34} rx={5}
-                  fill={color} opacity=".15" />
+                  x={anchor === "end" ? lx - 66 : anchor === "start" ? lx - 4 : lx - 33}
+                  y={ly - 18} width={68} height={36} rx={5}
+                  fill={color} opacity=".13" />
               )}
-              <text x={x} y={y} textAnchor={anchor} fontSize={isH?"9.5":"8.5"}
-                fontWeight="800" fill={color} fontFamily="'Outfit',sans-serif">{d}</text>
-              <text x={x} y={y+18} textAnchor={anchor} fontSize="9" fontWeight="700"
-                fill={dark?"#8AAAC0":"#445566"} fontFamily="'JetBrains Mono',monospace">
+              <text x={lx} y={ly} textAnchor={anchor}
+                fontSize={isH ? "10" : "9"} fontWeight="800"
+                fill={color} fontFamily="'Outfit',sans-serif">
+                {d}
+              </text>
+              <text x={lx} y={ly + 14} textAnchor={anchor}
+                fontSize="9" fontWeight="700"
+                fill={dark ? "#8AAAC0" : "#445566"} fontFamily="'JetBrains Mono',monospace">
                 {pct != null ? `${pct.toFixed(1)}%` : "—"}
               </text>
             </g>
           );
         })}
 
-        <text x={cx} y={cy+5} textAnchor="middle" fontSize="13" fontWeight="900"
-          fill={dark?"#C8DCF0":"#1A2438"} fontFamily="'JetBrains Mono',monospace">
-          {globalAvg != null ? `${globalAvg.toFixed(1)}%` : "—"}
-        </text>
+        {/* Dots rendered on top of labels */}
+        {domainKeys.map((d, i) => {
+          const [px, py] = dataPoints[i];
+          const color = DCFG[d].color;
+          const isH = hov === d;
+          return (
+            <circle key={`dot-${d}`} cx={px} cy={py} r={isH ? 8 : 6}
+              fill={color} stroke="white" strokeWidth="2"
+              style={{ cursor: "pointer", transition: "r .15s" }}
+              onMouseEnter={() => setHov(d)} onMouseLeave={() => setHov(null)} />
+          );
+        })}
+
+        {/* Center % removed intentionally */}
+
+        {/* Hover tooltip — fixed to LEFT side of SVG */}
+        {hovTooltip && (() => {
+          const { hov: hd, px, py, pct, color, bx, by, boxW, boxH } = hovTooltip;
+          return (
+            <g style={{ pointerEvents: "none" }}>
+              {/* Connector line */}
+              <line x1={px} y1={py} x2={bx + boxW} y2={by + boxH / 2}
+                stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".45" />
+              {/* Shadow */}
+              <rect x={bx + 2} y={by + 3} width={boxW} height={boxH} rx={7}
+                fill="rgba(0,0,0,0.22)" />
+              {/* Background */}
+              <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
+                fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
+              {/* Border */}
+              <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
+                fill="none" stroke={color} strokeWidth="1.3" opacity=".6" />
+              {/* Top accent bar */}
+              <rect x={bx + 1} y={by} width={boxW - 2} height={4} rx={3}
+                fill={color} opacity=".85" />
+              {/* Domain name */}
+              <text x={bx + 10} y={by + 18} fontSize="9" fontWeight="800"
+                fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">
+                {hd}
+              </text>
+              {/* Percentage */}
+              <text x={bx + 10} y={by + 34} fontSize="13" fontWeight="900"
+                fill="rgba(220,238,255,0.95)" fontFamily="'JetBrains Mono',monospace">
+                {pct != null ? `${pct.toFixed(1)}%` : "—"}
+              </text>
+            </g>
+          );
+        })()}
       </svg>
     </div>
   );
 }
 
 // ─── RadarChart ───────────────────────────────────────────────────────────────
-export function RadarChart({ indicatorData, totalCount, size = 240, dark }) {
+export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
   const [hoveredCode, setHoveredCode] = useState(null);
-  const [tooltipPos,  setTooltipPos]  = useState({ px: 0, py: 0, anchor: "start" });
+
   const PAD = 80, svgW = size + PAD * 2, svgH = size + PAD * 2;
-  const cx = svgW / 2, cy = svgH / 2, maxR = size / 2;
+  const SHIFT_X = 80;
+  const cx = svgW / 2 + SHIFT_X, cy = svgH / 2, maxR = size / 2;
+  // Shift the whole content right so legend+spider are centered in the wider modal window
+  const CONTENT_SHIFT = 120;
+  // Expand total SVG width to avoid clipping the spider on the right
+  const totalSvgW = svgW + CONTENT_SHIFT;
   const codes = Object.keys(indicatorData || {});
   const n = codes.length;
   if (!n) return null;
@@ -137,9 +196,31 @@ export function RadarChart({ indicatorData, totalCount, size = 240, dark }) {
     return { key, fullName, lx, ly: key === "I" ? ly - 38 : ly };
   });
 
-  const hovDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
+  const domainOrder = ["C", "D", "I", "U"];
+  const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
 
-  const buildLines = (desc, maxChars = 38) => {
+  // ── Left legend panel: sorted descending by pct ───────────────────────────
+  // Each domain group sorted desc, then all stacked
+  const LEGEND_W = 240;
+  const LEGEND_X = -LEGEND_W - 16;
+  const LEGEND_ROW_H = 22;
+  const LEGEND_HEADER_H = 20;
+  const LEGEND_GAP = 12;
+
+  // Build sorted legend rows per domain
+  const legendGroups = domainOrder.map(key => {
+    const domCodes = codes.filter(c => c[0] === key);
+    const sorted = [...domCodes].sort((a, b) => (indicatorData[b] ?? 0) - (indicatorData[a] ?? 0));
+    return { key, color: dc[key] || "#3B6CB7", sorted };
+  }).filter(g => g.sorted.length > 0);
+
+  // Compute total legend height to vertically center it
+  let totalLegendH = 0;
+  legendGroups.forEach(g => { totalLegendH += LEGEND_HEADER_H + g.sorted.length * LEGEND_ROW_H + LEGEND_GAP; });
+  const legendStartY = Math.max(8, cy - totalLegendH / 2);
+
+  // ── Tooltip: shown just below the hovered point ───────────────────────────
+  const buildLines = (desc, maxChars = 34) => {
     if (!desc) return [];
     const words = desc.split(" ");
     const lines = [];
@@ -153,236 +234,208 @@ export function RadarChart({ indicatorData, totalCount, size = 240, dark }) {
     return lines;
   };
 
-  // ── Panel inferior fijo: lista de códigos por dominio ──────────────────────
-  // Agrupa por dominio en orden C / D / I / U
-  const domainOrder = ["C", "D", "I", "U"];
-  const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
-  const grouped = domainOrder.map(key => ({
-    key,
-    color: dc[key] || "#3B6CB7",
-    codes: codes.filter(c => c[0] === key),
-  })).filter(g => g.codes.length > 0);
+  const hovDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
+  const TOOLTIP_W = 220;
 
-  // Altura del panel inferior
-  const panelH = 54;
-  const totalSvgH = svgH + panelH + 10;
+  const panelH = 0; // no bottom panel needed (legend is on the left now)
+  const totalSvgH = svgH;
 
   return (
     <div style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
-      <svg width={svgW} height={totalSvgH} viewBox={`0 0 ${svgW} ${totalSvgH}`}
-        style={{ overflow: "visible", background: dark?"#131E2C":"white", borderRadius: 8 }}>
-
+      <svg
+        width={totalSvgW} height={totalSvgH}
+        viewBox={`0 0 ${totalSvgW} ${totalSvgH}`}
+        style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8 }}
+      >
+        <g transform={`translate(${CONTENT_SHIFT}, 0)`}>
+        {/* Grid */}
         {levels.map((lv, li) => (
           <polygon key={lv}
             points={angles.map(a => pt(a, maxR * lv)).map(([x,y]) => `${x},${y}`).join(" ")}
             fill={levelFills[li]} stroke={gridStroke} strokeWidth=".7" />
         ))}
-
         {angles.map((a, i) => {
           const [ex, ey] = pt(a, maxR);
           return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
         })}
 
+        {/* Data polygon */}
         <polygon
           points={dpts.map(([x,y]) => `${x},${y}`).join(" ")}
           fill="rgba(59,108,183,0.12)" stroke="#3B6CB7" strokeWidth="1.8"
           strokeLinejoin="round" strokeDasharray="5,3" />
 
-        {/* Labels de código en el radar — solo punto + código pequeño */}
-        {codes.map((code, i) => {
-          const lR = maxR + 20, [lx, ly] = pt(angles[i], lR);
-          let anchor = "middle";
-          if (lx < cx - 8) anchor = "end";
-          if (lx > cx + 8) anchor = "start";
-          const isHov = hoveredCode === code;
-          const color = dc[code[0]] || "#3B6CB7";
-          return (
-            <g key={code} style={{ cursor: "pointer" }}
-              onMouseEnter={() => {
-                const [px, py] = dpts[i];
-                setHoveredCode(code);
-                setTooltipPos({ px, py, anchor: Math.cos(angles[i]) >= 0 ? "start" : "end" });
-              }}
-              onMouseLeave={() => setHoveredCode(null)}>
-              {/* Highlight pill cuando está hover */}
-              {isHov && (
-                <rect
-                  x={anchor==="end"?lx-36:anchor==="start"?lx-2:lx-19}
-                  y={ly-12} width={38} height={16} rx={4}
-                  fill={color} opacity=".18"/>
-              )}
-              <text x={lx} y={ly} textAnchor={anchor}
-                fontSize={isHov ? "9.5" : "8.5"} fontWeight={isHov ? "900" : "700"}
-                fill={isHov ? color : (dark ? "#8AAAC0" : "#445566")}
-                fontFamily="'JetBrains Mono',sans-serif">
-                {code}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Puntos */}
+        {/* Data points + code labels around them */}
         {codes.map((code, i) => {
           const [px, py] = dpts[i];
           const isH = hoveredCode === code;
           const color = dc[code[0]] || "#3B6CB7";
+          // Label position: a bit further out than the point
+          const lR = maxR + 20;
+          const [lx, ly] = pt(angles[i], lR);
+          let anchor = "middle";
+          if (lx < cx - 8) anchor = "end";
+          if (lx > cx + 8) anchor = "start";
           return (
-            <circle key={code} cx={px} cy={py} r={isH ? 6 : 4}
-              fill={color} stroke="white" strokeWidth="1.5"
-              style={{ cursor: "pointer", transition: "r .15s" }}
-              onMouseEnter={() => {
-                setHoveredCode(code);
-                setTooltipPos({ px, py, anchor: Math.cos(angles[i]) >= 0 ? "start" : "end" });
-              }}
-              onMouseLeave={() => setHoveredCode(null)} />
+            <g key={code}>
+              {/* Code label */}
+              <g style={{ cursor: "pointer" }}
+                onMouseEnter={() => setHoveredCode(code)}
+                onMouseLeave={() => setHoveredCode(null)}>
+                {isH && (
+                  <rect
+                    x={anchor==="end"?lx-38:anchor==="start"?lx-2:lx-20}
+                    y={ly-12} width={40} height={16} rx={4}
+                    fill={color} opacity=".18"/>
+                )}
+                <text x={lx} y={ly} textAnchor={anchor}
+                  fontSize={isH ? "9.5" : "8.5"} fontWeight={isH ? "900" : "700"}
+                  fill={isH ? color : (dark ? "#8AAAC0" : "#445566")}
+                  fontFamily="'JetBrains Mono',sans-serif">
+                  {code}
+                </text>
+              </g>
+              {/* Dot on top */}
+              <circle cx={px} cy={py} r={isH ? 6 : 4}
+                fill={color} stroke="white" strokeWidth="1.5"
+                style={{ cursor: "pointer", transition: "r .15s" }}
+                onMouseEnter={() => setHoveredCode(code)}
+                onMouseLeave={() => setHoveredCode(null)} />
+            </g>
           );
         })}
 
-        {/* ── Tooltip Y fijo, X izq/der, texto más ancho ── */}
+        {/* ── Tooltip: just below the hovered point, never overlapping it ── */}
         {hoveredCode && hovDesc && (() => {
-          const { px, py, anchor } = tooltipPos;
-          const isRight = anchor === "start";
+          const idx = codes.indexOf(hoveredCode);
+          const [px, py] = dpts[idx];
           const color = dc[hoveredCode[0]] || "#3B6CB7";
+          const pct = indicatorData[hoveredCode];
+          const lines = buildLines(hovDesc, 34);
+          const lineH = 13;
+          const headerH = 32;
+          const actualH = headerH + lines.length * lineH + 12;
+          const GAP = 10; // gap below the point
 
-          const lines = buildLines(hovDesc, 38);
-          const maxLineLen = lines.reduce((m, l) => Math.max(m, l.length), 0);
-          // Caja más ancha: 260px máximo, mínimo 180px
-          const boxW = Math.min(Math.max(maxLineLen * 7.2 + 24, 180), 260);
-          const lineH = 14;
-          const headerH = 30;
-          const actualH = headerH + lines.length * lineH + 16;
-
-          let bx = isRight ? px + 14 : px - 14 - boxW;
-          bx = Math.max(4, Math.min(bx, svgW - boxW - 4));
-          const aby = Math.max(4, Math.min(30, svgH - actualH - 4));
+          // Center tooltip horizontally on the point, clamp within SVG
+          let bx = px - TOOLTIP_W / 2;
+          bx = Math.max(2, Math.min(bx, svgW - TOOLTIP_W - 2));
+          // Place below the point
+          const by = py + GAP;
 
           return (
             <g style={{ pointerEvents: "none" }}>
-              {/* Línea conectora */}
-              <line x1={px} y1={py} x2={isRight ? bx : bx + boxW} y2={aby + actualH / 2}
-                stroke={color} strokeWidth=".8" strokeDasharray="3,2" opacity=".35" />
-              {/* Sombra */}
-              <rect x={bx+2} y={aby+3} width={boxW} height={actualH} rx={8} fill="rgba(0,0,0,0.25)" />
-              {/* Fondo */}
-              <rect x={bx} y={aby} width={boxW} height={actualH} rx={8}
+              {/* Vertical stem from point down to box */}
+              <line x1={px} y1={py + 6} x2={px} y2={by}
+                stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".5" />
+              {/* Shadow */}
+              <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7}
+                fill="rgba(0,0,0,0.28)" />
+              {/* Background */}
+              <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
                 fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
-              {/* Borde */}
-              <rect x={bx} y={aby} width={boxW} height={actualH} rx={8}
-                fill="none" stroke={color} strokeWidth="1.3" opacity=".55"/>
-              {/* Barra top */}
-              <rect x={bx+1} y={aby} width={boxW-2} height={4} rx={3} fill={color} opacity=".85"/>
+              {/* Border */}
+              <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
+                fill="none" stroke={color} strokeWidth="1.3" opacity=".55" />
+              {/* Top accent bar */}
+              <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3}
+                fill={color} opacity=".85" />
 
               {/* Code badge */}
-              <rect x={bx+10} y={aby+9} width={hoveredCode.length * 8 + 12} height={15} rx={3}
+              <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
                 fill={color} opacity=".22" />
-              <rect x={bx+10} y={aby+9} width={hoveredCode.length * 8 + 12} height={15} rx={3}
+              <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
                 fill="none" stroke={color} strokeWidth=".9" opacity=".5" />
-              <text x={bx+16} y={aby+21} fontSize="10" fontWeight="800"
+              <text x={bx + 15} y={by + 20} fontSize="10" fontWeight="800"
                 fill={color} fontFamily="'JetBrains Mono',monospace">{hoveredCode}</text>
 
-              {/* Dominio */}
-              <text x={bx + hoveredCode.length * 8 + 28} y={aby+21} fontSize="8.5" fontWeight="600"
-                fill="rgba(180,210,240,0.55)" fontFamily="'Outfit',sans-serif">
-                {domainFullName[hoveredCode[0]] || ""}
+              {/* Percentage of this indicator */}
+              <text
+                x={bx + TOOLTIP_W - 10} y={by + 20}
+                textAnchor="end" fontSize="11" fontWeight="900"
+                fill={color} fontFamily="'JetBrains Mono',monospace">
+                {pct != null ? `${pct.toFixed(1)}%` : "—"}
               </text>
 
-              {/* Separador */}
-              <line x1={bx+10} y1={aby+headerH} x2={bx+boxW-10} y2={aby+headerH}
+              {/* Separator */}
+              <line x1={bx + 10} y1={by + headerH} x2={bx + TOOLTIP_W - 10} y2={by + headerH}
                 stroke={color} strokeWidth=".6" opacity=".28" />
 
-              {/* Descripción — ocupa todo el ancho del box */}
+              {/* Description lines */}
               {lines.map((l, li) => (
-                <text key={li} x={bx+10} y={aby+headerH+12+li*lineH}
-                  fontSize="9.5" fill="rgba(220,238,255,0.95)"
+                <text key={li} x={bx + 10} y={by + headerH + 11 + li * lineH}
+                  fontSize="9" fill="rgba(220,238,255,0.92)"
                   fontFamily="'Outfit',sans-serif">{l}</text>
               ))}
             </g>
           );
         })()}
 
-        {/* Labels de dominio */}
-        {domainLabels.map(({ key, fullName, lx, ly }) => {
-          const color = dc[key] || "#3B6CB7";
-          let anchor = "middle";
-          if (lx < cx - 10) anchor = "end";
-          if (lx > cx + 10) anchor = "start";
-          return (
-            <g key={key}>
-              <rect
-                x={anchor==="end"?lx-54:anchor==="start"?lx:lx-27}
-                y={ly-11} width={54} height={14} rx={3}
-                fill={color} opacity=".15"/>
-              <text x={lx} y={ly} textAnchor={anchor} fontSize="8.5" fontWeight="800"
-                fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">{fullName}</text>
-            </g>
-          );
-        })}
+        {/* Domain group labels intentionally removed — shown in left legend instead */}
 
-        <text x={svgW/2} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
-          fill={dark?"#6A8AA0":"#5A6A7A"} fontFamily="'Outfit',sans-serif">
+        <text x={cx} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
+          fill={dark ? "#6A8AA0" : "#5A6A7A"} fontFamily="'Outfit',sans-serif">
           Indicadores ({totalCount} inst.)
         </text>
 
-        {/* ── Panel inferior: códigos agrupados por dominio, se iluminan al hover ── */}
+        {/* ── LEFT legend panel: sorted descending per domain ── */}
         {(() => {
-          const panelY = svgH + 8;
-          // Separador
-          return (
-            <g>
-              <line x1={10} y1={panelY - 4} x2={svgW - 10} y2={panelY - 4}
-                stroke={dark ? "#1E3048" : "#D0DCE8"} strokeWidth=".8" opacity=".6" />
+          let curY = legendStartY;
+          return legendGroups.map((group) => {
+            const groupStartY = curY;
+            curY += LEGEND_HEADER_H + group.sorted.length * LEGEND_ROW_H + LEGEND_GAP;
+            return (
+              <g key={group.key}>
+                {/* Domain header */}
+                <rect x={LEGEND_X} y={groupStartY - 1} width={LEGEND_W} height={LEGEND_HEADER_H - 2} rx={4}
+                  fill={group.color} opacity=".13" />
+                <text x={LEGEND_X + 8} y={groupStartY + 13} fontSize="11" fontWeight="800"
+                  fill={group.color} fontFamily="'Outfit',sans-serif" letterSpacing=".6">
+                  {domainFullName[group.key]}
+                </text>
 
-              {grouped.map((group, gi) => {
-                // Distribuir grupos horizontalmente
-                const groupW = svgW / grouped.length;
-                const gx = gi * groupW + 10;
-                const gy = panelY + 4;
-
-                return (
-                  <g key={group.key}>
-                    {/* Nombre del dominio */}
-                    <text x={gx} y={gy + 10} fontSize="7.5" fontWeight="800"
-                      fill={group.color} fontFamily="'Outfit',sans-serif"
-                      letterSpacing=".5" opacity=".8">
-                      {domainFullName[group.key]}
-                    </text>
-                    {/* Chips de código */}
-                    {group.codes.map((code, ci) => {
-                      const isHov = hoveredCode === code;
-                      const chipX = gx + ci * 36;
-                      const chipY = gy + 15;
-                      return (
-                        <g key={code} style={{ cursor: "pointer" }}
-                          onMouseEnter={() => {
-                            const idx = codes.indexOf(code);
-                            const [px, py] = dpts[idx];
-                            setHoveredCode(code);
-                            setTooltipPos({ px, py, anchor: Math.cos(angles[idx]) >= 0 ? "start" : "end" });
-                          }}
-                          onMouseLeave={() => setHoveredCode(null)}>
-                          {/* Fondo chip */}
-                          <rect x={chipX} y={chipY} width={32} height={14} rx={3}
-                            fill={isHov ? group.color : (dark ? "#162030" : "#EEF3FA")}
-                            stroke={isHov ? group.color : (dark ? "#253545" : "#C8D8EC")}
-                            strokeWidth={isHov ? "1.5" : "1"}
-                            opacity={isHov ? 1 : 0.85}
-                          />
-                          <text x={chipX + 16} y={chipY + 10} textAnchor="middle"
-                            fontSize="8" fontWeight={isHov ? "900" : "700"}
-                            fill={isHov ? "white" : group.color}
-                            fontFamily="'JetBrains Mono',monospace">
-                            {code}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </g>
-                );
-              })}
-            </g>
-          );
+                {group.sorted.map((code, ri) => {
+                  const ry = groupStartY + LEGEND_HEADER_H + ri * LEGEND_ROW_H;
+                  const pct = indicatorData[code];
+                  const isHov = hoveredCode === code;
+                  const shortLabel = CODE_SHORT[code] || code;
+                  const maxLabelLen = 18;
+                  const label = shortLabel.length > maxLabelLen ? shortLabel.slice(0, maxLabelLen) + "…" : shortLabel;
+                  return (
+                    <g key={code} style={{ cursor: "pointer" }}
+                      onMouseEnter={() => setHoveredCode(code)}
+                      onMouseLeave={() => setHoveredCode(null)}>
+                      {isHov && (
+                        <rect x={LEGEND_X} y={ry - 1} width={LEGEND_W} height={LEGEND_ROW_H - 1} rx={3}
+                          fill={group.color} opacity=".15" />
+                      )}
+                      <circle cx={LEGEND_X + 9} cy={ry + 9} r={4}
+                        fill={isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0")} />
+                      <text x={LEGEND_X + 19} y={ry + 14} fontSize="10.5" fontWeight={isHov ? "900" : "700"}
+                        fill={dark ? "#C8DCF0" : "#1A2438"}
+                        fontFamily="'JetBrains Mono',monospace">
+                        {code}
+                      </text>
+                      <text x={LEGEND_X + 52} y={ry + 14} fontSize="10" fontWeight="500"
+                        fill={dark ? "#A0BDD0" : "#37474F"}
+                        fontFamily="'Outfit',sans-serif">
+                        {label}
+                      </text>
+                      <text x={LEGEND_X + LEGEND_W - 4} y={ry + 14} textAnchor="end"
+                        fontSize="10.5" fontWeight="800"
+                        fill={dark ? "#C8DCF0" : "#1A2438"}
+                        fontFamily="'JetBrains Mono',monospace">
+                        {pct != null ? `${pct.toFixed(1)}%` : "—"}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          });
         })()}
 
+        </g>{/* end CONTENT_SHIFT group */}
       </svg>
     </div>
   );
@@ -392,35 +445,59 @@ export function RadarChart({ indicatorData, totalCount, size = 240, dark }) {
 export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
   return (
     <div
-      style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.55)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", backdropFilter:"blur(3px)" }}
+      style={{
+        position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        backdropFilter: "blur(3px)"
+      }}
       onClick={onClose}>
       <div
         style={{
-          background: dark?"#131E2C":"white",
+          background: dark ? "#131E2C" : "white",
           borderRadius: 18,
-          padding: "24px 28px",
+          padding: "28px 36px",
           boxShadow: "0 16px 60px rgba(0,0,0,.4)",
-          border: `1px solid ${dark?"#2A3E58":"#D8E6F2"}`,
+          border: `1px solid ${dark ? "#2A3E58" : "#D8E6F2"}`,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           gap: 12,
-          maxWidth: "96vw",
-          maxHeight: "92vh",
-          overflow: "hidden",
+          // Wide enough for chart + left legend panel
+          maxWidth: "99vw",
+          width: "min(1000px, 99vw)",
+          maxHeight: "96vh",
+          overflow: "visible",
         }}
-        onClick={e=>e.stopPropagation()}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", width:"100%", flexShrink: 0 }}>
-          <div style={{ fontSize:13, fontWeight:700, color:dark?"#B0C8E0":"#2A3A4E", textTransform:"uppercase", letterSpacing:.8 }}>
+        onClick={e => e.stopPropagation()}>
+        <div style={{
+          display: "flex", justifyContent: "space-between",
+          alignItems: "center", width: "100%", flexShrink: 0
+        }}>
+          <div style={{
+            fontSize: 13, fontWeight: 700,
+            color: dark ? "#B0C8E0" : "#2A3A4E",
+            textTransform: "uppercase", letterSpacing: .8
+          }}>
             Detalle por Indicador
           </div>
           <button onClick={onClose}
-            style={{ width:30, height:30, background:dark?"#1A2C40":"#ECEFF1", borderRadius:"50%", fontSize:18, color:dark?"#7A9AB8":"#546E7A", display:"flex", alignItems:"center", justifyContent:"center", border:"none", cursor:"pointer" }}>
+            style={{
+              width: 30, height: 30,
+              background: dark ? "#1A2C40" : "#ECEFF1",
+              borderRadius: "50%", fontSize: 18,
+              color: dark ? "#7A9AB8" : "#546E7A",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              border: "none", cursor: "pointer"
+            }}>
             ×
           </button>
         </div>
-        <div style={{ overflowY:"auto", overflowX:"hidden", width:"100%", display:"flex", justifyContent:"center" }}>
-          <RadarChart indicatorData={indicatorData} totalCount={totalCount} size={260} dark={dark} />
+        {/* Overflow visible so tooltip can escape */}
+        <div style={{
+          overflowY: "auto", overflowX: "visible",
+          width: "100%", display: "flex", justifyContent: "center"
+        }}>
+          <RadarChart indicatorData={indicatorData} totalCount={totalCount} size={320} dark={dark} />
         </div>
       </div>
     </div>
@@ -550,7 +627,7 @@ function MiniListChart({ withPub, withoutPub, dark, colorBar }) {
 }
 
 // ─── SemiGaugeChart ───────────────────────────────────────────────────────────
-export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", siNames=null, dark, hidePopupList=false, inlineContent=null, totalLabel=null, totalValue=null }) {
+export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", siNames=null, dark, hidePopupList=false, inlineContent=null, totalLabel=null, totalValue=null, extraStyle={} }) {
   const [hovered,    setHovered]    = useState(null);
   const [popup,      setPopup]      = useState(false);
   const [showInline, setShowInline] = useState(false);
@@ -583,7 +660,7 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
   const showSubLabel = !hovered && totalLabel != null;
 
   return (
-    <div className="chart-card" style={{ position:"relative", cursor: (inlineContent || canPopup) ? "pointer" : "default" }}
+    <div className="chart-card" style={{ position:"relative", cursor: (inlineContent || canPopup) ? "pointer" : "default", ...extraStyle }}
       onClick={() => {
         if (inlineContent) setShowInline(v => !v);
         else if (canPopup) setPopup(true);
@@ -673,6 +750,8 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
 }
 
 // ─── DomainGaugeChart ─────────────────────────────────────────────────────────
+const GAUGE_EXTRA = { minHeight: 210 };
+
 export function DomainGaugeChart({ domain, dash, dark }) {
   const cfg = DCFG[domain];
   const { entities, indicators, radarIndicatorGlobal } = dash;
@@ -697,7 +776,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
     return (
       <SemiGaugeChart title={chartTitle} total={entities.length} valueSi={valueSi}
         labelSi={`Con ${chartTitle}`} labelNo={`Sin ${chartTitle}`}
-        c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true} dark={dark} />
+        c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 
@@ -710,7 +789,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       <SemiGaugeChart title={chartTitle} total={c001Entities.length} valueSi={withPub.length}
         labelSi="Con publicaciones" labelNo="Sin publicaciones"
         c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} dark={dark} />
+        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 
@@ -725,7 +804,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       <SemiGaugeChart title={chartTitle} total={c001Entities.length} valueSi={withPub.length}
         labelSi="Con publicaciones" labelNo="Sin publicaciones"
         c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} totalLabel="Publicaciones" totalValue={totalPub} dark={dark} />
+        inlineContent={inlineContent} totalLabel="Publicaciones" totalValue={totalPub} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 
@@ -745,7 +824,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       <SemiGaugeChart title="Capacitaciones realizadas" total={c001Entities.length} valueSi={valueSi}
         labelSi="Con capacitaciones" labelNo="Sin capacitaciones"
         c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} totalLabel="Capacitaciones" totalValue={totalCap} dark={dark} />
+        inlineContent={inlineContent} totalLabel="Capacitaciones" totalValue={totalCap} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 
@@ -770,7 +849,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   return (
     <SemiGaugeChart title={chartTitle} total={entities.length} valueSi={valueSi}
       labelSi={`Con ${chartTitle}`} labelNo={`Sin ${chartTitle}`}
-      c1={cfg.color} c2="#F78614" siNames={{ siList, noList }} dark={dark} />
+      c1={cfg.color} c2="#F78614" siNames={{ siList, noList }} dark={dark} extraStyle={GAUGE_EXTRA} />
   );
 }
 

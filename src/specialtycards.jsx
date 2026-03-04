@@ -5,9 +5,10 @@ import {
   CKANSiteStatsCard, CKANGroupsCard, CKANOrgsCard, CKANRecentCard
 } from "./portalCards";
 
-export function BigStat({ value, label, sublabel, color, loading, dark }) {
+export function BigStat({ value, label, sublabel, color, loading, dark, tooltip }) {
   const lbl = dark ? "#8AACCB" : "#445566";
   const sub = dark ? "#5A7A9A" : "#7A9AB8";
+  const [showTip, setShowTip] = useState(false);
   if (loading) return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <div style={{ width: 64, height: 32, borderRadius: 6, background: dark ? "#1E3048" : "#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
@@ -18,7 +19,37 @@ export function BigStat({ value, label, sublabel, color, loading, dark }) {
     <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
       <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 34, fontWeight: 900, color, lineHeight: 1 }}>{value}</div>
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: lbl, lineHeight: 1.4 }}>{label}</div>
+        <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: lbl, lineHeight: 1.4 }}>{label}</div>
+          {tooltip && (
+            <span
+              onMouseEnter={() => setShowTip(true)}
+              onMouseLeave={() => setShowTip(false)}
+              style={{
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                width: 14, height: 14, borderRadius: "50%",
+                background: dark ? "#1E3048" : "#D8E8F4",
+                color: dark ? "#6A9AB8" : "#5A7A9A",
+                fontSize: 9, fontWeight: 800, cursor: "default",
+                flexShrink: 0, lineHeight: 1,
+              }}>
+              i
+            </span>
+          )}
+          {tooltip && showTip && (
+            <div style={{
+              position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 50,
+              background: dark ? "#0A1420" : "#1E2B3A",
+              color: "white", fontSize: 10, fontFamily: "'Outfit',sans-serif",
+              padding: "6px 10px", borderRadius: 7,
+              whiteSpace: "nowrap", pointerEvents: "none",
+              boxShadow: "0 4px 16px rgba(0,0,0,.35)",
+              border: `1px solid ${dark ? "#2A3E58" : "#253545"}`,
+            }}>
+              {tooltip}
+            </div>
+          )}
+        </div>
         {sublabel && <div style={{ fontSize: 10, color: sub }}>{sublabel}</div>}
       </div>
     </div>
@@ -36,7 +67,8 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
   const [svgDoc, setSvgDoc] = useState(null);
   const [hovRegion, setHovRegion] = useState(null);
   const containerRef = useRef(null);
-  const MAP_W = 162, MAP_H = 135;
+  // Larger map
+  const MAP_W = 220, MAP_H = 190;
   const VB = "435 2 368 310";
   const GAL_TRANSFORM = "translate(448.6 030.6) scale(0.55)";
   const regionData = {
@@ -46,12 +78,14 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
     galapagos: { label: "Galápagos", color: "#C0582A", datasets: groups?.find(g => (g.name||"").toLowerCase().includes("gal"))?.count      ?? Math.round((geoCount||30)*0.05) },
   };
   const hov = hovRegion ? regionData[hovRegion] : null;
+
   useEffect(() => {
     fetch(svgUrl).then(r => r.text()).then(text => {
       const parser = new DOMParser();
       setSvgDoc(parser.parseFromString(text, "image/svg+xml"));
     }).catch(err => console.error("Error cargando ecuador.svg:", err));
   }, [svgUrl]);
+
   useEffect(() => {
     if (!svgDoc || !containerRef.current) return;
     const oceanBg   = dark ? "#071520" : "#A8D8F0";
@@ -80,28 +114,52 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
     containerRef.current.innerHTML = "";
     containerRef.current.appendChild(svgEl);
   }, [svgDoc, hovRegion, dark]);
+
   return (
-    <div style={{ display: "flex", gap: 16, alignItems: "stretch", width: "100%" }}>
+    <div style={{ display: "flex", gap: 10, alignItems: "stretch", width: "100%" }}>
+      {/* Map — bigger */}
       <div style={{ position: "relative", flexShrink: 0, width: MAP_W, height: MAP_H }}>
         {svgDoc
           ? <div ref={containerRef} style={{ width: MAP_W, height: MAP_H }} />
           : <div style={{ width: MAP_W, height: MAP_H, borderRadius: 6, background: dark?"#1E3048":"#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
         }
         {hov && (
-          <div style={{ position: "absolute", bottom: -26, left: "50%", transform: "translateX(-50%)", background: dark?"#0A1420":"#1E2B3A", color: "white", fontSize: 9, fontFamily: "'Outfit',sans-serif", padding: "3px 10px", borderRadius: 5, whiteSpace: "nowrap", zIndex: 10, pointerEvents: "none", boxShadow: "0 2px 8px rgba(0,0,0,.3)" }}>
+          <div style={{
+            position: "absolute", bottom: -26, left: "50%", transform: "translateX(-50%)",
+            background: dark?"#0A1420":"#1E2B3A", color: "white",
+            fontSize: 9, fontFamily: "'Outfit',sans-serif",
+            padding: "3px 10px", borderRadius: 5, whiteSpace: "nowrap",
+            zIndex: 10, pointerEvents: "none", boxShadow: "0 2px 8px rgba(0,0,0,.3)"
+          }}>
             <strong style={{ color: hov.color }}>{hov.label}</strong>
             {!loading && ` · ${hov.datasets} datos`}
           </div>
         )}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 5, flex: 1, justifyContent: "center" }}>
+
+      {/* Region legend — aligned right, vertically centered */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, justifyContent: "center", alignItems: "flex-end" }}>
         {Object.entries(regionData).map(([key, r]) => (
-          <div key={key} style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 7px", borderRadius: 6, cursor: "pointer", background: hovRegion===key?(dark?"rgba(59,108,183,.15)":"rgba(59,108,183,.08)"):"transparent", border: `1px solid ${hovRegion===key?r.color+"66":"transparent"}`, transition: "all .15s" }}
-            onMouseEnter={() => setHovRegion(key)} onMouseLeave={() => setHovRegion(null)}>
+          <div
+            key={key}
+            style={{
+              display: "flex", alignItems: "center", gap: 6,
+              padding: "4px 8px", borderRadius: 6, cursor: "pointer", width: "100%",
+              background: hovRegion===key ? (dark?"rgba(59,108,183,.15)":"rgba(59,108,183,.08)") : "transparent",
+              border: `1px solid ${hovRegion===key ? r.color+"66" : "transparent"}`,
+              transition: "all .15s",
+            }}
+            onMouseEnter={() => setHovRegion(key)}
+            onMouseLeave={() => setHovRegion(null)}
+          >
             <div style={{ width: 9, height: 9, borderRadius: 2, background: r.color, flexShrink: 0 }} />
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: dark?"#C0D4E8":"#1A2438", lineHeight: 1.2 }}>{r.label}</div>
-              {!loading && <div style={{ fontSize: 9, color: dark?"#6A8AA0":"#5a5f64", fontFamily: "'JetBrains Mono',monospace" }}>{r.datasets} datos</div>}
+              {!loading && (
+                <div style={{ fontSize: 9, color: dark?"#6A8AA0":"#5a5f64", fontFamily: "'JetBrains Mono',monospace" }}>
+                  {r.datasets} datos
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -113,17 +171,19 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
 export function GeoDataCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
   const color = "#f0850b";
-  const lbl   = dark ? "#8AACCB" : "#445566";
   const allGroups = data?.groups || [];
   const geoGroup  = data?.geo_group || allGroups.find(g => g.name?.toLowerCase().includes("geogr") || g.name?.toLowerCase().includes("geo"));
   const geoCount  = geoGroup?.count ?? null;
   return (
     <SpecialtyCard dark={dark} color={color} title="Datos Geográficos" href={PORTAL_SECTION_LINKS.geo}>
-      <BigStat value={loading?"…":error?"—":(geoCount??"—")} label="Datos Georeferenciados" color={color} loading={loading} dark={dark}/>
+      <BigStat
+        value={loading?"…":error?"—":(geoCount??"—")}
+        label="Datos Georeferenciados"
+        color={color}
+        loading={loading}
+        dark={dark}
+        tooltip={ <> Conjuntos con cobertura GIS, cartografía <br /> y datos espaciales del Ecuador </> } />
       <EcuadorRegionMap geoCount={geoCount} groups={allGroups} loading={loading} dark={dark}/>
-      <div style={{ fontSize: 11, fontWeight: 600, color: lbl, marginTop: 4 }}>
-        Conjuntos con cobertura GIS, cartografía y datos espaciales del Ecuador
-      </div>
     </SpecialtyCard>
   );
 }
@@ -285,17 +345,14 @@ export function EnvDataCard({ ckan, dark }) {
   );
 }
 
-/* ─── PortalSection — todo dentro de UN solo cuadro ───────────────────────── */
+/* ─── PortalSection ───────────────────────────────────────────────────────── */
 export function PortalSection({ dark, ckan }) {
   const bg  = dark ? "#131E2C" : "white";
   const bdr = dark ? "#1E3048" : "#D8E6F2";
-  const ttl = dark ? "#5A7A9A" : "#78909C";
   const shd = dark ? "0 2px 16px rgba(0,0,0,.3)" : "0 2px 16px rgba(59,108,183,.08)";
 
   return (
     <div style={{ background: bg, borderRadius: 16, boxShadow: shd, padding: "20px 24px", border: `1px solid ${bdr}`, display: "flex", flexDirection: "column", gap: 20 }}>
-
-      {/* ── Bloque: Datos Globales ── */}
       <div>
         <div style={{ fontSize: 13, color: dark ? "#ffffff" : "#413e3e", fontWeight: 700, textTransform: "uppercase", letterSpacing: .8, marginBottom: 12 }}>
           Datos Globales
@@ -306,11 +363,7 @@ export function PortalSection({ dark, ckan }) {
           <EnvDataCard     ckan={ckan} dark={dark}/>
         </div>
       </div>
-
-      {/* ── Divisor ── */}
       <div style={{ height: 1, background: bdr, opacity: 0.6 }}/>
-
-      {/* ── Bloque: Portal Datos Abiertos Ecuador ── */}
       <div>
         <div style={{ fontSize: 11, color: dark ? "#ffffff" : "#1b1b1b", fontWeight: 700, textTransform: "uppercase", letterSpacing: .8, marginBottom: 12 }}>
           Portal Datos Abiertos Ecuador
@@ -322,7 +375,6 @@ export function PortalSection({ dark, ckan }) {
           <CKANRecentCard    ckan={ckan} dark={dark}/>
         </div>
       </div>
-
     </div>
   );
 }

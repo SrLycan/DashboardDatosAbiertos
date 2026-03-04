@@ -17,7 +17,6 @@ const PERIOD_OPTIONS = [
   { label: "06/01/2026 al 31/12/2026", start: "2026-01-06", end: "2026-12-31" },
 ];
 
-// ─── Period Filter Bar — estilo inline como la leyenda ────────────────────────
 // ─── Period Filter Bar ────────────────────────────────────────────────────────
 function PeriodFilterBar({ selectedPeriod, onSelect, dark }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +36,6 @@ function PeriodFilterBar({ selectedPeriod, onSelect, dark }) {
         : "0 2px 12px rgba(42,90,160,0.25)",
       flexWrap: "wrap",
     }}>
-      {/* Funnel icon */}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
         <path d="M3 6h18M7 12h10M11 18h2" stroke="rgba(255,255,255,0.85)" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
@@ -50,7 +48,6 @@ function PeriodFilterBar({ selectedPeriod, onSelect, dark }) {
         Filtrar por Periodos de reporte
       </span>
 
-      {/* Custom dropdown */}
       <div style={{ position: "relative" }}>
         <button
           onClick={() => setOpen(v => !v)}
@@ -116,7 +113,6 @@ function PeriodFilterBar({ selectedPeriod, onSelect, dark }) {
         )}
       </div>
 
-      {/* Overlay para cerrar */}
       {open && (
         <div style={{ position: "fixed", inset: 0, zIndex: 199 }} onClick={() => setOpen(false)} />
       )}
@@ -124,7 +120,7 @@ function PeriodFilterBar({ selectedPeriod, onSelect, dark }) {
   );
 }
 
-// ─── Year picker modal shown when uploading Excel ─────────────────────────────
+// ─── Year picker modal ────────────────────────────────────────────────────────
 function YearPickerModal({ filename, onConfirm, onCancel, dark }) {
   const [selected, setSelected] = useState(PERIOD_OPTIONS[PERIOD_OPTIONS.length - 1].label);
 
@@ -142,7 +138,6 @@ function YearPickerModal({ filename, onConfirm, onCancel, dark }) {
         minWidth: 360, maxWidth: "90vw",
         display: "flex", flexDirection: "column", gap: 20,
       }}>
-        {/* Header */}
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{
             width: 36, height: 36, borderRadius: 10,
@@ -168,7 +163,6 @@ function YearPickerModal({ filename, onConfirm, onCancel, dark }) {
           </div>
         </div>
 
-        {/* Description */}
         <div style={{
           fontSize: 12, color: dark ? "#7A9AB8" : "#546E7A",
           background: dark ? "#162030" : "#F0F6FF",
@@ -179,7 +173,6 @@ function YearPickerModal({ filename, onConfirm, onCancel, dark }) {
           Asigna este archivo al período de reporte correspondiente. Esto permite organizar y comparar datos históricos por fecha.
         </div>
 
-        {/* Period options */}
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: dark ? "#8AAAC0" : "#455A64", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 4 }}>
             Período de reporte
@@ -221,7 +214,6 @@ function YearPickerModal({ filename, onConfirm, onCancel, dark }) {
           })}
         </div>
 
-        {/* Buttons */}
         <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
           <button
             onClick={onCancel}
@@ -424,7 +416,6 @@ export default function App() {
                 Sube el archivo Excel de indicadores.<br />El sistema detectará automáticamente los indicadores y calculará los resultados.
               </p>
 
-              {/* Períodos con datos cargados */}
               {Object.keys(allPeriodData).length > 0 && (
                 <div style={{ marginTop: 12, padding: "10px 16px", background: dark ? "#162030" : "#EBF3FD", borderRadius: 10, border: `1px solid ${dark ? "#1E3048" : "#C8D8EC"}`, fontSize: 12, color: dark ? "#7A9AB8" : "#546E7A" }}>
                   Períodos con datos cargados: {Object.keys(allPeriodData).map(p => (
@@ -449,24 +440,29 @@ export default function App() {
             </div>
           ) : (
             <>
-              {/* ── Portal Datos Abiertos Ecuador ── */}
               <PortalSection dark={dark} ckan={ckan} />
 
-              {/* ── Filtro de período — fuera del recuadro, como la leyenda ── */}
               <PeriodFilterBar
                 selectedPeriod={selectedPeriod}
                 onSelect={handlePeriodChange}
                 dark={dark}
               />
 
-              {/* ── Panel superior ── */}
+              {/* ── Panel superior — rombo + 4 gauges ── */}
               <div className="db-top-panel" style={{ flexDirection: "column", gap: 20 }}>
-                <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
+                <div style={{
+                  display: "flex",
+                  gap: 20,
+                  flexWrap: "wrap",
+                  alignItems: "flex-start",
+                  width: "100%",
+                }}>
 
-                  {/* Columna izquierda: DiamondChart */}
-                  <div className="db-radar-col">
-                    <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#78909C", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
-                    <div style={{ fontSize: 46, fontWeight: 800, color: dark ? "#C8DCF0" : "#1A2438", lineHeight: 1, fontFamily: "'JetBrains Mono',monospace" }}>
+                  {/* Columna izquierda: DiamondChart — ocupa su espacio natural */}
+                  <div className="db-radar-col" style={{ flexShrink: 0 }}>
+                    <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
+                    {/* Smaller font for the big percentage */}
+                    <div style={{ fontSize: 24, fontWeight: 800, color: dark ? "#C8DCF0" : "#1A2438", lineHeight: 1, fontFamily: "'JetBrains Mono',monospace" }}>
                       {dash.radarGlobalPct.toFixed(1)}%
                     </div>
                     <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#60676b", marginBottom: 4 }}>
@@ -474,11 +470,12 @@ export default function App() {
                     </div>
                     <DiamondChart
                       domainData={dash.radarDomainGlobal}
-                      size={220}
+                      size={280}
                       dark={dark}
                       onClick={() => setRadarOpen(true)}
                     />
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: 36 }}>
+                    {/* Legend below diamond */}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: 12 }}>
                       {DOMAINS.map(d => {
                         const pct = dash.radarDomainGlobal[d];
                         return (
@@ -496,7 +493,7 @@ export default function App() {
 
                   <div className="db-divider" />
 
-                  {/* Columna derecha: 4 gauges */}
+                  {/* Columna derecha: 4 gauges — flex:1 to take remaining space */}
                   <div style={{ flex: 1, minWidth: 280 }}>
                     <div className="db-charts-grid">
                       {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark} />)}
@@ -505,9 +502,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* ── Leyenda + Filtro de período en la misma fila ── */}
+              {/* ── Leyenda ── */}
               <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", padding: "0 4px", justifyContent: "space-between" }}>
-                {/* Leyenda de colores */}
                 <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
                   {[[CLR_OK, "Cumplido"], [CLR_MID, "Parcialmente cumplido"], [CLR_WARN, "Sin cumplir"], [CLR_NA, "N/A"]].map(([c, l]) => (
                     <div key={l} style={{ display: "flex", alignItems: "center", gap: 6 }}>
