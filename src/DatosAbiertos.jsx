@@ -6,7 +6,7 @@ import { getStyles } from "./styles";
 import { useCKANData } from "./portalCards";
 import { PortalSection } from "./specialtyCards";
 import { DiamondChart, RadarModal, DomainGaugeChart } from "./charts";
-import { MainTable, EntityModal, IndicatorPanel } from "./tableComponents";
+import { MainTable, EntityModal } from "./tableComponents";
 
 // ─── Period filter options ────────────────────────────────────────────────────
 const PERIOD_OPTIONS = [
@@ -345,7 +345,6 @@ export default function App() {
   const [filename,     setFilename]     = useState("");
   const [rawData,      setRawData]      = useState(null);
   const [selEntity,    setSelEntity]    = useState(null);
-  const [selIndicator, setSelIndicator] = useState(null);
   const [dark,         setDark]         = useState(false);
   const [radarOpen,    setRadarOpen]    = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState(PERIOD_OPTIONS[PERIOD_OPTIONS.length - 1].label);
@@ -457,11 +456,9 @@ export default function App() {
                   alignItems: "flex-start",
                   width: "100%",
                 }}>
-
-                  {/* Columna izquierda: DiamondChart — ocupa su espacio natural */}
+                  {/* Columna izquierda: DiamondChart */}
                   <div className="db-radar-col" style={{ flexShrink: 0 }}>
                     <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
-                    {/* Smaller font for the big percentage */}
                     <div style={{ fontSize: 24, fontWeight: 800, color: dark ? "#C8DCF0" : "#1A2438", lineHeight: 1, fontFamily: "'JetBrains Mono',monospace" }}>
                       {dash.radarGlobalPct.toFixed(1)}%
                     </div>
@@ -493,7 +490,7 @@ export default function App() {
 
                   <div className="db-divider" />
 
-                  {/* Columna derecha: 4 gauges — flex:1 to take remaining space */}
+                  {/* Columna derecha: 4 gauges */}
                   <div style={{ flex: 1, minWidth: 280 }}>
                     <div className="db-charts-grid">
                       {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark} />)}
@@ -533,15 +530,6 @@ export default function App() {
           onClose={() => setSelEntity(null)}
           dark={dark}
         />
-
-        {selIndicator && (
-          <IndicatorPanel
-            indicator={selIndicator}
-            entities={dash?.entities ?? []}
-            onClose={() => setSelIndicator(null)}
-            dark={dark}
-          />
-        )}
 
         {radarOpen && dash && (
           <RadarModal

@@ -117,7 +117,7 @@ function CodeChipWithTooltip({ code, isActive, desc, onClick, dark }) {
                   {{ C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" }[code?.[0]] || ""}
                 </div>
               </div>
-              {/* Full description — readable, no truncation */}
+              {/* Full description */}
               <div style={{
                 fontSize: 11.5,
                 lineHeight: 1.65,
@@ -202,65 +202,6 @@ export function EntityModal({ entity, domainIndGlobal, onClose, dark }) {
   );
 }
 
-// ─── IndicatorPanel ───────────────────────────────────────────────────────────
-export function IndicatorPanel({ indicator, entities, onClose, dark }) {
-  if (!indicator) return null;
-  const rows = entities.map(e => ({ name: e.name, cell: e.cells[`${indicator.domain}_${indicator.row}`] }))
-    .sort((a, b) => ((!b.cell || b.cell.na) ? -1 : (b.cell.pct ?? 0)) - ((!a.cell || a.cell.na) ? -1 : (a.cell.pct ?? 0)));
-  const bg = dark ? "#131E2C" : "white";
-  const borderClr = dark ? "#1E3048" : "#EEF2F8";
-  const txtClr = dark ? "#C0D4E8" : "#1A2438";
-  return (
-    <div className="ind-panel-backdrop" onClick={onClose}>
-      <div className="ind-panel" onClick={e => e.stopPropagation()} style={{ background: bg }}>
-        <div className="ind-panel-header" style={{ background: dark ? "#0F1923" : "#F7FAFE", borderBottom: `2px solid ${borderClr}` }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontFamily: "'JetBrains Mono',monospace", fontWeight: 900, fontSize: 20, color: dark ? "#6090C8" : "#1E3E7A" }}>{indicator.code}</span>
-              <span style={{ fontSize: 13, color: pctColor(indicator.globalPct), fontFamily: "'JetBrains Mono',monospace", fontWeight: 700 }}>{indicator.globalPct?.toFixed(1) ?? "N/A"}%</span>
-              <span style={{ fontSize: 11, color: dark ? "#7A9AB8" : "#78909C", background: dark ? "#1A2C40" : "#ECEFF1", borderRadius: 4, padding: "2px 7px", fontWeight: 600 }}>{indicator.type === "pct100" ? "Porcentaje" : indicator.type === "bool" ? "Sí / No" : "Número"}</span>
-            </div>
-            <div style={{ fontSize: 13, color: dark ? "#A0BDD0" : "#37474F", marginTop: 6, lineHeight: 1.5, maxWidth: 640 }}>{indicator.indText}</div>
-          </div>
-          <button onClick={onClose} style={{ width: 34, height: 34, background: dark ? "#1A2C40" : "#ECEFF1", borderRadius: "50%", fontSize: 20, color: dark ? "#7A9AB8" : "#546E7A", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginLeft: 12, border: "none", cursor: "pointer" }}>×</button>
-        </div>
-        <div className="ind-panel-body">
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-            <thead>
-              <tr style={{ background: dark ? "#0F1923" : "#F7FAFE", position: "sticky", top: 0, zIndex: 1 }}>
-                {["#", "Entidad", "Valor", "Meta", "% Cumplimiento"].map(h => (
-                  <th key={h} style={{ padding: "9px 14px", textAlign: h === "Entidad" ? "left" : "center", fontWeight: 600, color: dark ? "#8AAAC0" : "#455A64", borderBottom: `2px solid ${dark ? "#1E3048" : "#D0D8E4"}`, fontSize: 11 }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ name, cell }, idx) => (
-                <tr key={name} style={{ background: idx % 2 === 0 ? (dark ? "#131E2C" : "white") : (dark ? "#0F1923" : "#F7FAFE"), borderBottom: `1px solid ${dark ? "#1A2C40" : "#EEF2F8"}` }}>
-                  <td style={{ padding: "7px 14px", color: dark ? "#4A6A80" : "#90A4AE", fontFamily: "'JetBrains Mono',monospace", fontSize: 10 }}>{idx + 1}</td>
-                  <td style={{ padding: "7px 14px", color: txtClr }}>{name}</td>
-                  <td style={{ padding: "7px 14px", textAlign: "center" }}>
-                    {!cell || cell.na ? <span style={{ color: dark ? "#2A3E54" : "#CFD8DC" }}>N/A</span>
-                      : cell.isBool ? <span style={{ color: txtClr, fontWeight: 500 }}>{cell.boolVal}</span>
-                        : <span style={{ fontFamily: "'JetBrains Mono',monospace" }}>{Number.isInteger(cell.real) ? cell.real : cell.real.toFixed(2)}</span>}
-                  </td>
-                  <td style={{ padding: "7px 14px", textAlign: "center", color: dark ? "#4A6A80" : "#90A4AE", fontFamily: "'JetBrains Mono',monospace" }}>{!cell || cell.na || cell.isBool ? "—" : cell.meta}</td>
-                  <td style={{ padding: "7px 14px", textAlign: "center" }}>
-                    {!cell || cell.na ? <PctDot v={null} dark={dark} /> : <PctDot v={cell.pct} dark={dark} />}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div style={{ padding: "9px 16px", borderTop: `1px solid ${borderClr}`, fontSize: 11, color: dark ? "#4A6A80" : "#90A4AE", display: "flex", justifyContent: "space-between" }}>
-          <span>{rows.filter(r => r.cell && !r.cell.na).length} de {rows.length} entidades con dato</span>
-          <span>Cumplimiento global: <span style={{ color: pctColor(indicator.globalPct) }}>{indicator.globalPct?.toFixed(1) ?? "N/A"}%</span></span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── MainTable ────────────────────────────────────────────────────────────────
 export function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEntity, onDownload, hasData, dark }) {
   const [sortKey,   setSortKey]   = useState("global");
@@ -313,7 +254,7 @@ export function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEnt
         )}
       </div>
 
-      {/* ── Barra de filtros rediseñada ── */}
+      {/* ── Barra de filtros ── */}
       <div style={{
         padding: "12px 20px",
         borderBottom: `1px solid ${dark ? "#1E3048" : "#E0EAF2"}`,
@@ -337,7 +278,6 @@ export function MainTable({ entities, domainIndGlobal, domainGlobal, onSelectEnt
               minWidth: 220, transition: "all .15s",
               boxShadow: checked.size > 0 ? `0 0 0 2px ${dark ? "#3B6CB744" : "#2A5AA022"}` : "none",
             }}>
-            {/* Icono filtro */}
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
               <path d="M3 6h18M7 12h10M11 18h2"
                 stroke={checked.size > 0 ? (dark ? "#90B4D8" : "#2A5AA0") : (dark ? "#5A7A9A" : "#78909C")}
