@@ -3,21 +3,35 @@ import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import { processExcel } from "./utils";
 
-// ── Supabase client (anon key — solo Auth) ────────────────────────────────────
+// ── Supabase con storage en memoria (no persiste al salir de la página) ────────
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
+  {
+    auth: {
+      storage: {
+        getItem:    (key) => sessionStorage.getItem(key),
+        setItem:    (key, value) => sessionStorage.setItem(key, value),
+        removeItem: (key) => sessionStorage.removeItem(key),
+      },
+      persistSession: true,       // persiste solo en sessionStorage (se borra al cerrar pestaña)
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+  }
 );
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || "http://localhost:3001";
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  SEGURIDAD: bloqueo por intentos fallidos
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Seguridad login ───────────────────────────────────────────────────────────
 const MAX_ATTEMPTS  = 5;
-const LOCKOUT_MS    = 5 * 60 * 1000; // 5 minutos
+const LOCKOUT_MS    = 5 * 60 * 1000;
 const PW_MIN_LENGTH = 8;
 const PW_MAX_LENGTH = 128;
+
+// ── Timer de sesión ───────────────────────────────────────────────────────────
+const SESSION_TIMEOUT_MS  = 15 * 60 * 1000; // 15 minutos
+const SESSION_WARNING_MS  =  2 * 60 * 1000; // aviso 2 min antes
 
 function getLockout() {
   try { const r = sessionStorage.getItem("__adm_lock"); return r ? JSON.parse(r) : null; }
@@ -26,16 +40,14 @@ function getLockout() {
 function saveLockout(data) { sessionStorage.setItem("__adm_lock", JSON.stringify(data)); }
 function clearLockout()    { sessionStorage.removeItem("__adm_lock"); }
 
-// ── Períodos por defecto ──────────────────────────────────────────────────────
 const DEFAULT_PERIODS = [
   { label: "01/01/2022 al 31/12/2022", start: "2022-01-01", end: "2022-12-31" },
   { label: "01/01/2023 al 31/12/2023", start: "2023-01-01", end: "2023-12-31" },
-  { label: "03/01/2024 al 31/12/2024", start: "2024-01-03", end: "2024-12-31" },
-  { label: "06/01/2025 al 31/12/2025", start: "2025-01-06", end: "2025-12-31" },
-  { label: "06/01/2026 al 31/12/2026", start: "2026-01-06", end: "2026-12-31" },
+  { label: "01/01/2024 al 31/12/2024", start: "2024-01-01", end: "2024-12-31" },
+  { label: "01/01/2025 al 31/12/2025", start: "2025-01-01", end: "2025-12-31" },
+  { label: "01/01/2026 al 31/12/2026", start: "2026-01-01", end: "2026-12-31" },
 ];
 
-// ── Helper: llamadas autenticadas al backend ──────────────────────────────────
 async function apiFetch(path, options = {}, token) {
   const res = await fetch(`${BACKEND}${path}`, {
     ...options,
@@ -46,15 +58,14 @@ async function apiFetch(path, options = {}, token) {
   return json;
 }
 
-// ── Tokens de colores ─────────────────────────────────────────────────────────
 const C = {
-  bg:        "linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%)",
-  card:      { background: "linear-gradient(145deg,#FFFFFF,#EEF5FD)", border: "1px solid #C8D8EE", borderRadius: 16, padding: "24px 28px", boxShadow: "0 4px 24px rgba(59,108,183,0.10)" },
-  input:     { width: "100%", padding: "10px 14px", background: "white", border: "1.5px solid #C8D8E8", borderRadius: 9, color: "#1A2438", fontSize: 14, fontFamily: "'Outfit',sans-serif", outline: "none", boxSizing: "border-box", transition: "border-color .15s" },
-  header:    { width: "100%", background: "linear-gradient(90deg,#1E2B3A,#2A3E5A)", borderBottom: "1px solid #2D3E52", padding: "0 32px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60, flexShrink: 0 },
-  lbl:       "#5A6A7A",
-  text:      "#1A2438",
-  sub:       "#90A4AE",
+  bg:     "linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%)",
+  card:   { background: "linear-gradient(145deg,#FFFFFF,#EEF5FD)", border: "1px solid #C8D8EE", borderRadius: 16, padding: "24px 28px", boxShadow: "0 4px 24px rgba(59,108,183,0.10)" },
+  input:  { width: "100%", padding: "10px 14px", background: "white", border: "1.5px solid #C8D8E8", borderRadius: 9, color: "#1A2438", fontSize: 14, fontFamily: "'Outfit',sans-serif", outline: "none", boxSizing: "border-box", transition: "border-color .15s" },
+  header: { width: "100%", background: "linear-gradient(90deg,#1E2B3A,#2A3E5A)", borderBottom: "1px solid #2D3E52", padding: "0 32px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60, flexShrink: 0 },
+  lbl:    "#5A6A7A",
+  text:   "#1A2438",
+  sub:    "#90A4AE",
 };
 
 function btn(variant = "primary") {
@@ -63,6 +74,7 @@ function btn(variant = "primary") {
     danger:  { background: "linear-gradient(135deg,#8B1A1A,#B22222)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(178,34,34,0.35)" },
     ghost:   { background: "transparent", color: "#3B6CB7", border: "1.5px solid #3B6CB766" },
     success: { background: "linear-gradient(135deg,#1B5E20,#2E7D32)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(46,125,50,0.35)" },
+    warn:    { background: "linear-gradient(135deg,#E65100,#F4511E)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(230,81,0,0.35)" },
   };
   return { ...v[variant], padding: "9px 20px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Outfit',sans-serif", transition: "all .15s", display: "flex", alignItems: "center", gap: 7 };
 }
@@ -76,13 +88,184 @@ const GLOBAL_CSS = `
   ::-webkit-scrollbar-track { background: #E8EFF7; }
   ::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 3px; }
   input:focus, select:focus { border-color: #3B6CB7 !important; box-shadow: 0 0 0 3px rgba(59,108,183,0.12) !important; outline: none; }
-  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
-  @keyframes spin   { to { transform: rotate(360deg); } }
-  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes pulse    { 0%,100%{opacity:.4} 50%{opacity:1} }
+  @keyframes spin     { to { transform: rotate(360deg); } }
+  @keyframes fadeIn   { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes slideDown{ from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes timerPulse { 0%,100%{opacity:1} 50%{opacity:.6} }
 `;
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  LOGIN — con bloqueo por intentos, límite de caracteres, barra de fortaleza
+//  HOOK: timer de sesión con countdown en tiempo real
+// ════════════════════════════════════════════════════════════════════════════════
+//  HOOK: timer de sesión — persiste expiresAt en sessionStorage entre navegaciones
+// ════════════════════════════════════════════════════════════════════════════════
+const SESSION_EXPIRES_KEY = "__adm_expires_at";
+
+function getStoredExpiry() {
+  try {
+    const v = sessionStorage.getItem(SESSION_EXPIRES_KEY);
+    return v ? parseInt(v, 10) : null;
+  } catch { return null; }
+}
+function saveExpiry(ts) {
+  try { sessionStorage.setItem(SESSION_EXPIRES_KEY, String(ts)); } catch {}
+}
+function clearExpiry() {
+  try { sessionStorage.removeItem(SESSION_EXPIRES_KEY); } catch {}
+}
+
+function useSessionTimer(onExpire) {
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+  const [secondsLeft, setSecondsLeft] = useState(() => {
+    const stored = getStoredExpiry();
+    if (stored) {
+      const rem = Math.ceil((stored - Date.now()) / 1000);
+      if (rem > 0) return rem;
+    }
+    return SESSION_TIMEOUT_MS / 1000;
+  });
+  const [showWarning, setShowWarning] = useState(false);
+
+  const expiresAtRef = useRef(null);
+  const tickRef      = useRef(null);
+  const expireRef    = useRef(null);
+  const onExpireRef  = useRef(onExpire);
+  onExpireRef.current = onExpire;
+
+  const stopAll = useCallback(() => {
+    clearInterval(tickRef.current);
+    clearTimeout(expireRef.current);
+  }, []);
+
+  // Timer fijo — no se reinicia por actividad del usuario
+  const startTick = useCallback((expiresAt) => {
+    stopAll();
+    expiresAtRef.current = expiresAt;
+    saveExpiry(expiresAt);
+
+    tickRef.current = setInterval(() => {
+      const rem = Math.ceil((expiresAtRef.current - Date.now()) / 1000);
+      if (rem <= 0) {
+        clearInterval(tickRef.current);
+        clearExpiry();
+        setSecondsLeft(0);
+        setShowWarning(false);
+        onExpireRef.current();
+        return;
+      }
+      setSecondsLeft(rem);
+      setShowWarning(rem <= SESSION_WARNING_MS / 1000);
+    }, 1000);
+
+    const msLeft = expiresAt - Date.now();
+    expireRef.current = setTimeout(() => {
+      stopAll();
+      clearExpiry();
+      setShowWarning(false);
+      onExpireRef.current();
+    }, Math.max(msLeft, 0));
+  }, [stopAll]);
+
+  // Solo para el botón "Mantener sesión" del banner de advertencia
+  const resetTimer = useCallback(() => {
+    const expiresAt = Date.now() + SESSION_TIMEOUT_MS;
+    setShowWarning(false);
+    startTick(expiresAt);
+  }, [startTick]);
+
+  useEffect(() => {
+    const stored = getStoredExpiry();
+    const now    = Date.now();
+    if (stored && stored > now) {
+      startTick(stored); // retomar countdown al volver de otra página
+    } else if (stored && stored <= now) {
+      clearExpiry();
+      onExpireRef.current(); // expiró mientras estaba fuera — cerrar ahora
+    } else {
+      startTick(Date.now() + SESSION_TIMEOUT_MS); // primera vez
+    }
+    // Sin listeners de actividad — el timer es absoluto e irrompible
+    return () => stopAll();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { secondsLeft, showWarning, resetTimer, fmt };
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  BANNER: aviso de sesión próxima a expirar
+// ════════════════════════════════════════════════════════════════════════════════
+function SessionWarningBanner({ secondsLeft, fmt, onExtend, onLogout }) {
+  return (
+    <div style={{
+      position: "fixed", top: 0, left: 0, right: 0, zIndex: 2000,
+      background: "linear-gradient(90deg,#B71C1C,#D32F2F)",
+      padding: "10px 24px", display: "flex", alignItems: "center", justifyContent: "space-between",
+      boxShadow: "0 4px 20px rgba(183,28,28,0.5)", animation: "slideDown .3s ease",
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, color: "white" }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2"/>
+          <polyline points="12 6 12 12 16 14" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+        </svg>
+        <span style={{ fontSize: 13, fontWeight: 700 }}>
+          Sesión expira en{" "}
+          <strong style={{
+            fontFamily: "'JetBrains Mono',monospace", fontSize: 16,
+            animation: secondsLeft <= 30 ? "timerPulse 1s infinite" : "none",
+            color: secondsLeft <= 30 ? "#FFD54F" : "white",
+          }}>
+            {fmt(secondsLeft)}
+          </strong>
+        </span>
+        <span style={{ fontSize: 12, opacity: 0.85 }}> — Cierre automático</span>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button onClick={onLogout}
+          style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 7, padding: "5px 14px", color: "white", fontSize: 12, cursor: "pointer", fontFamily: "'Outfit',sans-serif" }}>
+          Cerrar ahora
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  HEADER TIMER: indicador en tiempo real (visible siempre)
+// ════════════════════════════════════════════════════════════════════════════════
+function HeaderTimer({ secondsLeft, fmt }) {
+  const total   = SESSION_TIMEOUT_MS / 1000;
+  const pct     = secondsLeft / total;
+  const isLow   = secondsLeft <= SESSION_WARNING_MS / 1000;
+  const color   = secondsLeft <= 60 ? "#EF5350" : isLow ? "#FFB300" : "rgba(255,255,255,0.55)";
+  // Mini arco SVG (círculo con stroke-dasharray)
+  const r = 9; const circ = 2 * Math.PI * r;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 11px", background: "rgba(255,255,255,.07)", borderRadius: 8, border: `1px solid ${isLow ? "rgba(255,179,0,.35)" : "rgba(255,255,255,.12)"}` }}>
+      {/* Anillo de progreso */}
+      <svg width="22" height="22" viewBox="0 0 22 22" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx="11" cy="11" r={r} stroke="rgba(255,255,255,0.15)" strokeWidth="2.2" fill="none"/>
+        <circle cx="11" cy="11" r={r} stroke={color} strokeWidth="2.2" fill="none"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - pct)}
+          strokeLinecap="round"
+          style={{ transition: "stroke-dashoffset 1s linear, stroke .5s" }}
+        />
+      </svg>
+      <span style={{
+        fontFamily: "'JetBrains Mono',monospace", fontSize: 13, fontWeight: 700, color,
+        animation: secondsLeft <= 60 ? "timerPulse 1s infinite" : "none",
+        minWidth: 38, letterSpacing: 0.5,
+      }}>
+        {fmt(secondsLeft)}
+      </span>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  LOGIN
 // ════════════════════════════════════════════════════════════════════════════════
 function LoginScreen({ onLogin }) {
   const [email,    setEmail]    = useState("");
@@ -117,14 +300,6 @@ function LoginScreen({ onLogin }) {
   };
 
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-
-  const pwStrength = password.length === 0 ? 0
-    : password.length < 8 ? 1
-    : password.length < 12 ? 2
-    : /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password) ? 4
-    : /[A-Z]/.test(password) && /[0-9]/.test(password) ? 3 : 2;
-  const strengthColors = ["#E0E8F0","#EF5350","#FF9800","#FFC107","#4CAF50"];
-  const strengthLabels = ["","Muy débil","Débil","Aceptable","Segura"];
 
   const pwErr = password.length > 0 && password.length < PW_MIN_LENGTH
     ? `Mínimo ${PW_MIN_LENGTH} caracteres`
@@ -161,24 +336,20 @@ function LoginScreen({ onLogin }) {
     <div style={{ minHeight: "100vh", background: C.bg, display: "flex", justifyContent: "center", alignItems: "center", fontFamily: "'Outfit',sans-serif", padding: "20px" }}>
       <div style={{ width: "100%", maxWidth: 420, animation: "fadeIn .4s ease" }}>
         <div style={{ textAlign: "center", marginBottom: 32 }}>
-
-          <div style={{ width: 170, height: 140, borderRadius: 22, margin: "0 auto 16px", background: "linear-gradient(135deg,#1A3A70,#2A5AA0,#3B6CB7)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 10px 32px rgba(66, 74, 87, 0.45)" }}>
-            <img src="/logo.svg" style={{width:120,height:120,objectFit:"contain"}}/>
+          <div style={{ width: 170, height: 140, borderRadius: 22, margin: "0 auto 16px", background: "linear-gradient(135deg,#ccccff,#ffffff,#99ccff)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 10px 32px rgba(66,74,87,0.45)" }}>
+            <img src="/logo.svg" style={{ width: 120, height: 120, objectFit: "contain" }} />
           </div>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, margin: "0 0 4px" }}>Panel de Administración</h1>
           <p style={{ fontSize: 13, color: C.lbl }}>Mintel · Indicadores Datos Abiertos</p>
         </div>
 
         <div style={C.card}>
-          {/* Alerta de intentos */}
           {attempts > 0 && !locked && (
             <div style={{ marginBottom: 14, padding: "9px 13px", borderRadius: 8, background: "#FFF8E1", border: "1px solid #FFB300", fontSize: 12, color: "#E65100", display: "flex", alignItems: "center", gap: 8 }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
               {MAX_ATTEMPTS - attempts} intento{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} restante{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} antes del bloqueo
             </div>
           )}
-
-          {/* Bloqueo activo */}
           {locked && (
             <div style={{ marginBottom: 14, padding: "16px", borderRadius: 10, background: "#FFEBEE", border: "1.5px solid #EF5350", textAlign: "center" }}>
               <div style={{ fontSize: 30, marginBottom: 8 }}>🔒</div>
@@ -194,18 +365,21 @@ function LoginScreen({ onLogin }) {
             <div>
               <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Email institucional</label>
               <input type="email" value={email} required autoFocus disabled={locked}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="admin@mintel.gob.ec"
-                style={{ ...C.input, opacity: locked ? 0.5 : 1 }} />
+                maxLength={60}
+                onChange={e => setEmail(e.target.value.slice(0, 60))} placeholder="admin@mintel.gob.ec"
+                style={{ ...C.input, opacity: locked ? 0.5 : 1, borderColor: email.length >= 55 ? "#FFB300" : "#C8D8E8" }} />
+              {email.length >= 55 && (
+                <div style={{ fontSize: 10, color: email.length >= 60 ? "#EF5350" : "#E65100", marginTop: 4, textAlign: "right" }}>
+                  {email.length}/60 caracteres
+                </div>
+              )}
             </div>
-
             <div>
               <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Contraseña</label>
               <div style={{ position: "relative" }}>
                 <input type={showPw ? "text" : "password"} value={password} required
                   disabled={locked} minLength={PW_MIN_LENGTH} maxLength={PW_MAX_LENGTH}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder={`Mínimo ${PW_MIN_LENGTH} caracteres`}
+                  onChange={e => setPassword(e.target.value)} placeholder="Contraseña"
                   style={{ ...C.input, paddingRight: 44, opacity: locked ? 0.5 : 1, borderColor: pwErr ? "#EF5350" : "#C8D8E8" }} />
                 <button type="button" onClick={() => setShowPw(v => !v)} disabled={locked}
                   style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: C.lbl, display: "flex", padding: 0 }}>
@@ -215,23 +389,6 @@ function LoginScreen({ onLogin }) {
                   }
                 </button>
               </div>
-
-              {/* Barra de fortaleza */}
-              {password.length > 0 && (
-                <div style={{ marginTop: 7 }}>
-                  <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
-                    {[1,2,3,4].map(i => (
-                      <div key={i} style={{ height: 4, flex: 1, borderRadius: 2, background: i <= pwStrength ? strengthColors[pwStrength] : "#E0E8F0", transition: "background .25s" }} />
-                    ))}
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 10, color: pwStrength >= 3 ? "#388E3C" : pwStrength >= 2 ? "#F57C00" : "#D32F2F" }}>
-                      {strengthLabels[pwStrength]}
-                    </span>
-                    <span style={{ fontSize: 10, color: C.sub, fontFamily: "'JetBrains Mono',monospace" }}>{password.length}/{PW_MAX_LENGTH}</span>
-                  </div>
-                </div>
-              )}
               {pwErr && <div style={{ fontSize: 11, color: "#EF5350", marginTop: 5 }}>{pwErr}</div>}
             </div>
 
@@ -258,10 +415,10 @@ function LoginScreen({ onLogin }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  MODAL: Agregar período personalizado — PUNTO 2
+//  MODAL: Agregar período personalizado
 // ════════════════════════════════════════════════════════════════════════════════
 function AddPeriodModal({ onAdd, onClose }) {
-  const pad = (v) => String(v).padStart(2, "0");
+  const pad     = (v) => String(v).padStart(2, "0");
   const curYear = String(new Date().getFullYear());
   const [sd, setSd] = useState("01"); const [sm, setSm] = useState("01"); const [sy, setSy] = useState(curYear);
   const [ed, setEd] = useState("31"); const [em, setEm] = useState("12"); const [ey, setEy] = useState(curYear);
@@ -270,7 +427,6 @@ function AddPeriodModal({ onAdd, onClose }) {
   const years  = Array.from({ length: 16 }, (_, i) => String(2020 + i));
   const months = [["01","Enero"],["02","Febrero"],["03","Marzo"],["04","Abril"],["05","Mayo"],["06","Junio"],["07","Julio"],["08","Agosto"],["09","Septiembre"],["10","Octubre"],["11","Noviembre"],["12","Diciembre"]];
   const days   = Array.from({ length: 31 }, (_, i) => pad(i + 1));
-
   const preview = `${pad(sd)}/${pad(sm)}/${sy} al ${pad(ed)}/${pad(em)}/${ey}`;
 
   const handleAdd = () => {
@@ -308,18 +464,14 @@ function AddPeriodModal({ onAdd, onClose }) {
           </div>
           <button onClick={onClose} style={{ background: "#ECEFF1", border: "none", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", color: "#546E7A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>×</button>
         </div>
-
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <DateRow label="Fecha de inicio" d={sd} setD={setSd} m={sm} setM={setSm} y={sy} setY={setSy} />
           <DateRow label="Fecha de fin"    d={ed} setD={setEd} m={em} setM={setEm} y={ey} setY={setEy} />
-
           {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "#EF5350" }}>{error}</div>}
-
           <div style={{ background: "#EBF3FD", border: "1px solid #C8D8EE", borderRadius: 8, padding: "10px 14px" }}>
             <div style={{ fontSize: 10, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 }}>Vista previa de etiqueta</div>
             <div style={{ fontSize: 13, fontWeight: 700, color: "#1A3E7A", fontFamily: "'JetBrains Mono',monospace" }}>{preview}</div>
           </div>
-
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 4 }}>
             <button onClick={onClose} style={{ ...btn("ghost"), padding: "9px 18px" }}>Cancelar</button>
             <button onClick={handleAdd} style={{ ...btn("success"), padding: "9px 22px" }}>
@@ -337,20 +489,19 @@ function AddPeriodModal({ onAdd, onClose }) {
 //  UPLOAD SECTION
 // ════════════════════════════════════════════════════════════════════════════════
 function UploadSection({ token, onSuccess }) {
-  const [drag,           setDrag]           = useState(false);
-  const [file,           setFile]           = useState(null);
-  const [periods,        setPeriods]        = useState(DEFAULT_PERIODS);
-  const [selected,       setSelected]       = useState(DEFAULT_PERIODS[DEFAULT_PERIODS.length - 1]);
-  const [processing,     setProcessing]     = useState(false);
-  const [uploading,      setUploading]      = useState(false);
-  const [preview,        setPreview]        = useState(null);
-  const [error,          setError]          = useState("");
-  const [success,        setSuccess]        = useState("");
-  const [showAddPeriod,  setShowAddPeriod]  = useState(false);
-  const [showConfig,     setShowConfig]     = useState(false);
-  // PUNTO 7 — config del reporte
-  const [downloadName,   setDownloadName]   = useState("Reporte_Indicadores");
-  const [reportTitle,    setReportTitle]    = useState("Avance de Indicadores");
+  const [drag,          setDrag]          = useState(false);
+  const [file,          setFile]          = useState(null);
+  const [periods,       setPeriods]       = useState(DEFAULT_PERIODS);
+  const [selected,      setSelected]      = useState(DEFAULT_PERIODS[DEFAULT_PERIODS.length - 1]);
+  const [processing,    setProcessing]    = useState(false);
+  const [uploading,     setUploading]     = useState(false);
+  const [preview,       setPreview]       = useState(null);
+  const [error,         setError]         = useState("");
+  const [success,       setSuccess]       = useState("");
+  const [showAddPeriod, setShowAddPeriod] = useState(false);
+  const [showConfig,    setShowConfig]    = useState(false);
+  const [downloadName,  setDownloadName]  = useState("Reporte_Indicadores");
+  const [reportTitle,   setReportTitle]   = useState("Avance de Indicadores");
   const fileRef = useRef(null);
 
   const handleAddPeriod = (p) => {
@@ -402,11 +553,9 @@ function UploadSection({ token, onSuccess }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Cargar nuevo período</h3>
 
-      {/* ── Selector de período ── */}
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.7 }}>Período de reporte</label>
-          {/* PUNTO 2 — botón agregar fecha */}
           <button onClick={() => setShowAddPeriod(true)} style={{ ...btn("ghost"), padding: "5px 12px", fontSize: 11 }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg>
             Agregar fecha
@@ -430,7 +579,6 @@ function UploadSection({ token, onSuccess }) {
         </div>
       </div>
 
-      {/* ── Zona drag & drop ── */}
       <div onClick={() => fileRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
@@ -448,7 +596,6 @@ function UploadSection({ token, onSuccess }) {
         <p style={{ margin: "4px 0 0", fontSize: 11, color: C.sub }}>Formatos: .xlsx / .xls</p>
       </div>
 
-      {/* ── PUNTO 7: Config del reporte ── */}
       <div style={{ border: "1px solid #D0E4F8", borderRadius: 12, overflow: "hidden" }}>
         <button onClick={() => setShowConfig(v => !v)}
           style={{ width: "100%", padding: "11px 16px", background: "#F0F6FF", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "'Outfit',sans-serif" }}>
@@ -472,20 +619,16 @@ function UploadSection({ token, onSuccess }) {
             <div>
               <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Título del avance / reporte</label>
               <input value={reportTitle} onChange={e => setReportTitle(e.target.value)} placeholder="Avance de Indicadores" style={C.input} />
-              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>
-                Aparecerá como encabezado en el archivo descargado
-              </div>
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>Aparecerá como encabezado en el archivo descargado</div>
             </div>
           </div>
         )}
       </div>
 
-      {/* ── Preview procesamiento ── */}
       {preview && file && (
         <div style={{ background: "#EBF5F0", border: "1.5px solid #A8D8C0", borderRadius: 10, padding: "14px 16px", animation: "fadeIn .3s ease" }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D5A", marginBottom: 10 }}>✓ Excel procesado correctamente</div>
           <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-            {/* PUNTO 3 — sin cumplimiento global */}
             {[
               { label: "Archivo",     value: file.name },
               { label: "Entidades",   value: preview.totalEntities ?? "?" },
@@ -546,21 +689,17 @@ function PeriodsList({ token, refreshKey }) {
         Períodos registrados
         {!loading && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: C.lbl }}>({periods.length})</span>}
       </h3>
-
       {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350" }}>{error}</div>}
       {loading && [1,2,3].map(i => <div key={i} style={{ height: 76, borderRadius: 12, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}
-
       {!loading && periods.length === 0 && (
         <div style={{ textAlign: "center", padding: "40px 20px", color: C.lbl, fontSize: 13 }}>
           No hay períodos cargados. Usa "Cargar Excel" para agregar el primero.
         </div>
       )}
-
       {!loading && periods.map((p) => (
         <div key={p.id} style={{ background: "white", border: "1px solid #D8E8F0", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", boxShadow: "0 1px 6px rgba(59,108,183,0.07)" }}>
           <div style={{ flex: 1, minWidth: 180 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono',monospace" }}>{p.period_label}</div>
-            {/* PUNTO 3 — sin badge de % cumplimiento */}
             <div style={{ fontSize: 11, color: C.lbl, marginTop: 3 }}>{p.filename} · {p.total_entities ?? "?"} entidades</div>
             <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>
               Actualizado: {new Date(p.updated_at).toLocaleString("es-EC")} · {p.uploaded_by_email || "admin"}
@@ -584,7 +723,7 @@ function PeriodsList({ token, refreshKey }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  AUDIT LOG — PUNTO 8: fetch corregido con token directo
+//  AUDIT LOG
 // ════════════════════════════════════════════════════════════════════════════════
 function AuditLog({ token }) {
   const [logs,    setLogs]    = useState([]);
@@ -602,22 +741,14 @@ function AuditLog({ token }) {
 
   useEffect(() => {
     if (!token) { setError("Sin token de sesión."); setLoading(false); return; }
-    setLoading(true);
-    setError("");
-
-    // ── PUNTO 8: fetch correcto con Authorization header ──────────────────────
+    setLoading(true); setError("");
     fetch(`${BACKEND}/api/admin/audit`, {
-      method:  "GET",
       headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
     })
-      .then(async r => {
-        const json = await r.json();
-        if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
-        return json;
-      })
-      .then(d => { setLogs(d.logs || []); })
-      .catch(e => { setError(e.message); })
-      .finally(() => { setLoading(false); });
+      .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j; })
+      .then(d => setLogs(d.logs || []))
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false));
   }, [token]);
 
   return (
@@ -632,12 +763,11 @@ function AuditLog({ token }) {
       </div>
 
       {error && (
-        <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, padding: "12px 16px" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#C62828", marginBottom: 4 }}>No se pudo cargar el registro</div>
-          <div style={{ fontSize: 12, color: "#EF5350", marginBottom: 8 }}>{error}</div>
-          <div style={{ fontSize: 11, color: "#8B0000", lineHeight: 1.6 }}>
-            Verifica que en Supabase → Table Editor → <code>admin_audit_log</code> exista la política:<br/>
-            <code style={{ background: "#FFE0E0", padding: "1px 5px", borderRadius: 3 }}>auth_can_read_own_audit</code> con: <code>USING (user_id = auth.uid())</code>
+        <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, padding: "14px 16px" }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#C62828", marginBottom: 6 }}>No se pudo cargar el registro</div>
+          <div style={{ fontSize: 12, color: "#EF5350", marginBottom: 10 }}>{error}</div>
+          <div style={{ fontSize: 11, color: "#7A0000", background: "#FFF5F5", borderRadius: 8, padding: "10px 12px", lineHeight: 1.8 }}>
+            <strong>Solución:</strong> Ejecuta el archivo <code>security_fixes.sql</code> en Supabase → SQL Editor.
           </div>
         </div>
       )}
@@ -649,7 +779,7 @@ function AuditLog({ token }) {
           <div style={{ fontSize: 36, marginBottom: 10 }}>📋</div>
           <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 6 }}>Sin actividad registrada</div>
           <div style={{ fontSize: 12, color: C.lbl, maxWidth: 320, margin: "0 auto", lineHeight: 1.6 }}>
-            El registro se llenará automáticamente cuando se realicen acciones como cargar o eliminar períodos.
+            El registro se llenará automáticamente al cargar o eliminar períodos.
           </div>
         </div>
       )}
@@ -697,13 +827,25 @@ export default function AdminPanel() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [checking,   setChecking]   = useState(true);
 
+  // Cerrar sesión: borra TODO sessionStorage (auth + timer) y cierra en Supabase
+  const handleLogout = useCallback(async () => {
+    try { sessionStorage.clear(); } catch {}
+    await supabase.auth.signOut();
+    setSession(null);
+  }, []);
+
+  // Timer (solo activo cuando hay sesión)
+  const { secondsLeft, showWarning, resetTimer, fmt } = useSessionTimer(handleLogout);
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session: s } }) => { setSession(s); setChecking(false); });
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      setChecking(false);
+    });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => subscription.unsubscribe();
   }, []);
 
-  const handleLogout = async () => { await supabase.auth.signOut(); setSession(null); };
   const token = session?.access_token;
 
   const TABS = [
@@ -735,26 +877,46 @@ export default function AdminPanel() {
   return (
     <>
       <style>{GLOBAL_CSS}</style>
-      <div style={{ minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column", alignItems: "center", padding: "0 0 60px", fontFamily: "'Outfit',sans-serif", color: C.text }}>
 
-        {/* ── HEADER — PUNTO 4: "Admin Mintel", sin correo ── */}
+      {/* Banner de advertencia cuando quedan ≤ 2 minutos */}
+      {showWarning && (
+        <SessionWarningBanner
+          secondsLeft={secondsLeft}
+          fmt={fmt}
+          onExtend={resetTimer}
+          onLogout={handleLogout}
+        />
+      )}
+
+      <div style={{
+        minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column",
+        alignItems: "center", fontFamily: "'Outfit',sans-serif", color: C.text,
+        paddingTop: showWarning ? 44 : 0, paddingBottom: 60, transition: "padding-top .3s",
+      }}>
         <header style={C.header}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 9, background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {/* Mismo ícono que login — reemplazar con <img src="/logo-mintel.png" style={{width:22,height:22,objectFit:"contain"}}/> */}
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="3" width="20" height="14" rx="2" stroke="white" strokeWidth="1.8"/>
-                <path d="M8 21h8M12 17v4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-                <path d="M7 8l3 3 2-2 3 3" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+            <div style={{ width: 70, height: 34, borderRadius: 9, background: "linear-gradient(135deg,#ccccff,#ffffff,#99ccff)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <img src="/logo.svg" style={{ width: 70, height: 26, objectFit: "contain" }} />
             </div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "white", letterSpacing: 0.3 }}>Admin Mintel</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "white", letterSpacing: 0.3 }}>Administrador</div>
               <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>Panel de Administración</div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {/* Timer en tiempo real — siempre visible en el header */}
+              <span style={{
+                fontSize: 11,            // 🔧 más pequeño
+                fontWeight: 600,         // un poco marcado
+                color: "white",          // en blanco
+                fontFamily: "'Outfit', sans-serif",
+                letterSpacing: 0.5,
+              }}>
+                Sesión expira en:
+              </span>
+              <HeaderTimer secondsLeft={secondsLeft} fmt={fmt} />
+
             <a href="/" style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", textDecoration: "none", display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", background: "rgba(255,255,255,.08)", borderRadius: 7, border: "1px solid rgba(255,255,255,.15)", transition: "background .15s" }}
               onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,.16)"}
               onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,.08)"}>
@@ -771,10 +933,7 @@ export default function AdminPanel() {
           </div>
         </header>
 
-        {/* ── Contenido ── */}
         <div style={{ width: "100%", maxWidth: 1000, padding: "32px 24px", display: "flex", flexDirection: "column", gap: 24 }}>
-
-          {/* Tabs */}
           <div style={{ display: "flex", gap: 4, background: "#C8DCF0", borderRadius: 13, padding: 4 }}>
             {TABS.map(tab => (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
@@ -793,7 +952,6 @@ export default function AdminPanel() {
             {activeTab === "audit"   && <AuditLog      token={token} />}
           </div>
 
-          {/* PUNTO 7 — footer sin mencionar Supabase */}
           <div style={{ textAlign: "center", fontSize: 11, color: "#A0B4C8" }}>
             Sesión activa · Ministerio de Telecomunicaciones y de la Sociedad de la Información
           </div>

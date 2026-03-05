@@ -72,31 +72,27 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
               background: dark ? "#131E2C" : "white",
               border: `1.5px solid ${dark ? "#253545" : "#C8D8EC"}`,
               borderRadius: 10, boxShadow: "0 10px 36px rgba(0,0,0,0.28)",
-              minWidth: 260, overflow: "hidden",
+              minWidth: "auto", overflow: "hidden",
             }}>
               {periods.map((p, i) => {
                 const isSel = p.id === selectedId;
                 return (
-                  <div key={p.id} onClick={() => { onSelect(p.id); setOpen(false); }}
-                    style={{
-                      padding: "9px 16px", fontSize: 12,
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontWeight: isSel ? 700 : 500,
-                      color: isSel ? (dark ? "#90BFDF" : "#1A4A8A") : (dark ? "#A0BDD0" : "#37474F"),
-                      background: isSel ? (dark ? "#1A2E44" : "#E8F2FD") : "transparent",
-                      cursor: "pointer", transition: "background .12s",
-                      borderBottom: i < periods.length - 1 ? `1px solid ${dark ? "#1E3048" : "#EEF2F8"}` : "none",
-                      display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-                    }}
-                    onMouseEnter={e => !isSel && (e.currentTarget.style.background = dark ? "#1A2838" : "#F0F6FE")}
-                    onMouseLeave={e => !isSel && (e.currentTarget.style.background = "transparent")}>
-                    <span>{p.period_label}</span>
-                    {p.global_pct != null && (
-                      <span style={{ fontSize: 11, fontWeight: 800, color: p.global_pct >= 80 ? "#4DB6AC" : p.global_pct >= 50 ? "#3B6CB7" : "#F78614" }}>
-                        {p.global_pct}%
-                      </span>
-                    )}
-                  </div>
+                <div key={p.id} onClick={() => { onSelect(p.id); setOpen(false); }}
+                  style={{
+                    padding: "9px 16px", fontSize: 12,
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontWeight: isSel ? 700 : 500,
+                    color: isSel ? (dark ? "#90BFDF" : "#1A4A8A") : (dark ? "#A0BDD0" : "#37474F"),
+                    background: isSel ? (dark ? "#1A2E44" : "#E8F2FD") : "transparent",
+                    cursor: "pointer", transition: "background .12s",
+                    borderBottom: i < periods.length - 1 ? `1px solid ${dark ? "#1E3048" : "#EEF2F8"}` : "none",
+                    display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 10,
+                  }}
+                  onMouseEnter={e => !isSel && (e.currentTarget.style.background = dark ? "#1A2838" : "#F0F6FE")}
+                  onMouseLeave={e => !isSel && (e.currentTarget.style.background = "transparent")}>
+                  <span>{p.period_label}</span>
+                </div>
+
                 );
               })}
             </div>
@@ -104,23 +100,6 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
           {open && <div style={{ position: "fixed", inset: 0, zIndex: 199 }} onClick={() => setOpen(false)} />}
         </div>
       )}
-
-      {/* Enlace al panel admin */}
-      <a href="/admin" target="_blank" rel="noopener noreferrer"
-        style={{
-          marginLeft: "auto", fontSize: 11, color: "rgba(255,255,255,0.6)",
-          textDecoration: "none", display: "flex", alignItems: "center", gap: 5,
-          background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)",
-          borderRadius: 7, padding: "4px 10px", transition: "all .15s",
-        }}
-        onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.15)"}
-        onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2"/>
-          <path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-        Admin
-      </a>
     </div>
   );
 }
