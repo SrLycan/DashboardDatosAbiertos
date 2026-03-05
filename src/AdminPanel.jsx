@@ -1,0 +1,804 @@
+import { useState, useEffect, useCallback, useRef } from "react";
+import { createClient } from "@supabase/supabase-js";
+import * as XLSX from "xlsx";
+import { processExcel } from "./utils";
+
+// ── Supabase client (anon key — solo Auth) ────────────────────────────────────
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY
+);
+
+const BACKEND = import.meta.env.VITE_BACKEND_URL || "http://localhost:3001";
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  SEGURIDAD: bloqueo por intentos fallidos
+// ─────────────────────────────────────────────────────────────────────────────
+const MAX_ATTEMPTS  = 5;
+const LOCKOUT_MS    = 5 * 60 * 1000; // 5 minutos
+const PW_MIN_LENGTH = 8;
+const PW_MAX_LENGTH = 128;
+
+function getLockout() {
+  try { const r = sessionStorage.getItem("__adm_lock"); return r ? JSON.parse(r) : null; }
+  catch { return null; }
+}
+function saveLockout(data) { sessionStorage.setItem("__adm_lock", JSON.stringify(data)); }
+function clearLockout()    { sessionStorage.removeItem("__adm_lock"); }
+
+// ── Períodos por defecto ──────────────────────────────────────────────────────
+const DEFAULT_PERIODS = [
+  { label: "01/01/2022 al 31/12/2022", start: "2022-01-01", end: "2022-12-31" },
+  { label: "01/01/2023 al 31/12/2023", start: "2023-01-01", end: "2023-12-31" },
+  { label: "03/01/2024 al 31/12/2024", start: "2024-01-03", end: "2024-12-31" },
+  { label: "06/01/2025 al 31/12/2025", start: "2025-01-06", end: "2025-12-31" },
+  { label: "06/01/2026 al 31/12/2026", start: "2026-01-06", end: "2026-12-31" },
+];
+
+// ── Helper: llamadas autenticadas al backend ──────────────────────────────────
+async function apiFetch(path, options = {}, token) {
+  const res = await fetch(`${BACKEND}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...options.headers },
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+  return json;
+}
+
+// ── Tokens de colores ─────────────────────────────────────────────────────────
+const C = {
+  bg:        "linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%)",
+  card:      { background: "linear-gradient(145deg,#FFFFFF,#EEF5FD)", border: "1px solid #C8D8EE", borderRadius: 16, padding: "24px 28px", boxShadow: "0 4px 24px rgba(59,108,183,0.10)" },
+  input:     { width: "100%", padding: "10px 14px", background: "white", border: "1.5px solid #C8D8E8", borderRadius: 9, color: "#1A2438", fontSize: 14, fontFamily: "'Outfit',sans-serif", outline: "none", boxSizing: "border-box", transition: "border-color .15s" },
+  header:    { width: "100%", background: "linear-gradient(90deg,#1E2B3A,#2A3E5A)", borderBottom: "1px solid #2D3E52", padding: "0 32px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 60, flexShrink: 0 },
+  lbl:       "#5A6A7A",
+  text:      "#1A2438",
+  sub:       "#90A4AE",
+};
+
+function btn(variant = "primary") {
+  const v = {
+    primary: { background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(59,108,183,0.35)" },
+    danger:  { background: "linear-gradient(135deg,#8B1A1A,#B22222)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(178,34,34,0.35)" },
+    ghost:   { background: "transparent", color: "#3B6CB7", border: "1.5px solid #3B6CB766" },
+    success: { background: "linear-gradient(135deg,#1B5E20,#2E7D32)", color: "white", border: "none", boxShadow: "0 4px 14px rgba(46,125,50,0.35)" },
+  };
+  return { ...v[variant], padding: "9px 20px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Outfit',sans-serif", transition: "all .15s", display: "flex", alignItems: "center", gap: 7 };
+}
+
+const GLOBAL_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, #root { min-height: 100vh; }
+  body { font-family: 'Outfit', system-ui, sans-serif; background: #D6E8F5; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #E8EFF7; }
+  ::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 3px; }
+  input:focus, select:focus { border-color: #3B6CB7 !important; box-shadow: 0 0 0 3px rgba(59,108,183,0.12) !important; outline: none; }
+  @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+  @keyframes spin   { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+`;
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  LOGIN — con bloqueo por intentos, límite de caracteres, barra de fortaleza
+// ════════════════════════════════════════════════════════════════════════════════
+function LoginScreen({ onLogin }) {
+  const [email,    setEmail]    = useState("");
+  const [password, setPassword] = useState("");
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState("");
+  const [showPw,   setShowPw]   = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [locked,   setLocked]   = useState(false);
+  const [lockLeft, setLockLeft] = useState(0);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    const lock = getLockout();
+    if (lock && Date.now() < lock.until) {
+      setLocked(true);
+      setAttempts(lock.attempts);
+      startCountdown(lock.until);
+    } else {
+      clearLockout();
+    }
+    return () => clearInterval(timerRef.current);
+  }, []);
+
+  const startCountdown = (until) => {
+    clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      const rem = Math.ceil((until - Date.now()) / 1000);
+      if (rem <= 0) { clearInterval(timerRef.current); setLocked(false); setAttempts(0); setLockLeft(0); clearLockout(); }
+      else setLockLeft(rem);
+    }, 1000);
+  };
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+  const pwStrength = password.length === 0 ? 0
+    : password.length < 8 ? 1
+    : password.length < 12 ? 2
+    : /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password) ? 4
+    : /[A-Z]/.test(password) && /[0-9]/.test(password) ? 3 : 2;
+  const strengthColors = ["#E0E8F0","#EF5350","#FF9800","#FFC107","#4CAF50"];
+  const strengthLabels = ["","Muy débil","Débil","Aceptable","Segura"];
+
+  const pwErr = password.length > 0 && password.length < PW_MIN_LENGTH
+    ? `Mínimo ${PW_MIN_LENGTH} caracteres`
+    : password.length > PW_MAX_LENGTH ? `Máximo ${PW_MAX_LENGTH} caracteres` : "";
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (locked || pwErr) return;
+    setLoading(true); setError("");
+    try {
+      const { data, error: ae } = await supabase.auth.signInWithPassword({ email, password });
+      if (ae) throw ae;
+      clearLockout(); setAttempts(0);
+      onLogin(data.session);
+    } catch (err) {
+      const na = attempts + 1;
+      setAttempts(na);
+      if (na >= MAX_ATTEMPTS) {
+        const until = Date.now() + LOCKOUT_MS;
+        saveLockout({ attempts: na, until });
+        setLocked(true);
+        startCountdown(until);
+        setError(`Demasiados intentos fallidos. Acceso bloqueado por ${LOCKOUT_MS / 60000} minutos.`);
+      } else {
+        const rem = MAX_ATTEMPTS - na;
+        setError(err.message === "Invalid login credentials"
+          ? `Credenciales incorrectas. ${rem} intento${rem !== 1 ? "s" : ""} restante${rem !== 1 ? "s" : ""}.`
+          : err.message);
+      }
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.bg, display: "flex", justifyContent: "center", alignItems: "center", fontFamily: "'Outfit',sans-serif", padding: "20px" }}>
+      <div style={{ width: "100%", maxWidth: 420, animation: "fadeIn .4s ease" }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+
+          <div style={{ width: 170, height: 140, borderRadius: 22, margin: "0 auto 16px", background: "linear-gradient(135deg,#1A3A70,#2A5AA0,#3B6CB7)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 10px 32px rgba(66, 74, 87, 0.45)" }}>
+            <img src="/logo.svg" style={{width:120,height:120,objectFit:"contain"}}/>
+          </div>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, margin: "0 0 4px" }}>Panel de Administración</h1>
+          <p style={{ fontSize: 13, color: C.lbl }}>Mintel · Indicadores Datos Abiertos</p>
+        </div>
+
+        <div style={C.card}>
+          {/* Alerta de intentos */}
+          {attempts > 0 && !locked && (
+            <div style={{ marginBottom: 14, padding: "9px 13px", borderRadius: 8, background: "#FFF8E1", border: "1px solid #FFB300", fontSize: 12, color: "#E65100", display: "flex", alignItems: "center", gap: 8 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+              {MAX_ATTEMPTS - attempts} intento{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} restante{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} antes del bloqueo
+            </div>
+          )}
+
+          {/* Bloqueo activo */}
+          {locked && (
+            <div style={{ marginBottom: 14, padding: "16px", borderRadius: 10, background: "#FFEBEE", border: "1.5px solid #EF5350", textAlign: "center" }}>
+              <div style={{ fontSize: 30, marginBottom: 8 }}>🔒</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#C62828", marginBottom: 4 }}>Acceso bloqueado temporalmente</div>
+              <div style={{ fontSize: 13, color: "#E53935" }}>
+                Demasiados intentos fallidos.<br/>
+                Intenta de nuevo en <strong style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 16 }}>{fmt(lockLeft)}</strong>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Email institucional</label>
+              <input type="email" value={email} required autoFocus disabled={locked}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="admin@mintel.gob.ec"
+                style={{ ...C.input, opacity: locked ? 0.5 : 1 }} />
+            </div>
+
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Contraseña</label>
+              <div style={{ position: "relative" }}>
+                <input type={showPw ? "text" : "password"} value={password} required
+                  disabled={locked} minLength={PW_MIN_LENGTH} maxLength={PW_MAX_LENGTH}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder={`Mínimo ${PW_MIN_LENGTH} caracteres`}
+                  style={{ ...C.input, paddingRight: 44, opacity: locked ? 0.5 : 1, borderColor: pwErr ? "#EF5350" : "#C8D8E8" }} />
+                <button type="button" onClick={() => setShowPw(v => !v)} disabled={locked}
+                  style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: C.lbl, display: "flex", padding: 0 }}>
+                  {showPw
+                    ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+                    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/></svg>
+                  }
+                </button>
+              </div>
+
+              {/* Barra de fortaleza */}
+              {password.length > 0 && (
+                <div style={{ marginTop: 7 }}>
+                  <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
+                    {[1,2,3,4].map(i => (
+                      <div key={i} style={{ height: 4, flex: 1, borderRadius: 2, background: i <= pwStrength ? strengthColors[pwStrength] : "#E0E8F0", transition: "background .25s" }} />
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ fontSize: 10, color: pwStrength >= 3 ? "#388E3C" : pwStrength >= 2 ? "#F57C00" : "#D32F2F" }}>
+                      {strengthLabels[pwStrength]}
+                    </span>
+                    <span style={{ fontSize: 10, color: C.sub, fontFamily: "'JetBrains Mono',monospace" }}>{password.length}/{PW_MAX_LENGTH}</span>
+                  </div>
+                </div>
+              )}
+              {pwErr && <div style={{ fontSize: 11, color: "#EF5350", marginTop: 5 }}>{pwErr}</div>}
+            </div>
+
+            {error && !locked && (
+              <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350", display: "flex", alignItems: "center", gap: 8 }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={loading || locked || !!pwErr}
+              style={{ ...btn("primary"), justifyContent: "center", padding: "12px", marginTop: 4, opacity: (loading || locked || !!pwErr) ? 0.6 : 1 }}>
+              {loading ? "Autenticando..." : locked ? `Bloqueado · ${fmt(lockLeft)}` : "Ingresar al panel"}
+            </button>
+          </form>
+        </div>
+
+        <p style={{ textAlign: "center", fontSize: 11, color: "#A0B0C0", marginTop: 18 }}>
+          Acceso restringido · Solo personal autorizado · Mintel
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  MODAL: Agregar período personalizado — PUNTO 2
+// ════════════════════════════════════════════════════════════════════════════════
+function AddPeriodModal({ onAdd, onClose }) {
+  const pad = (v) => String(v).padStart(2, "0");
+  const curYear = String(new Date().getFullYear());
+  const [sd, setSd] = useState("01"); const [sm, setSm] = useState("01"); const [sy, setSy] = useState(curYear);
+  const [ed, setEd] = useState("31"); const [em, setEm] = useState("12"); const [ey, setEy] = useState(curYear);
+  const [error, setError] = useState("");
+
+  const years  = Array.from({ length: 16 }, (_, i) => String(2020 + i));
+  const months = [["01","Enero"],["02","Febrero"],["03","Marzo"],["04","Abril"],["05","Mayo"],["06","Junio"],["07","Julio"],["08","Agosto"],["09","Septiembre"],["10","Octubre"],["11","Noviembre"],["12","Diciembre"]];
+  const days   = Array.from({ length: 31 }, (_, i) => pad(i + 1));
+
+  const preview = `${pad(sd)}/${pad(sm)}/${sy} al ${pad(ed)}/${pad(em)}/${ey}`;
+
+  const handleAdd = () => {
+    const startDate = `${sy}-${pad(sm)}-${pad(sd)}`;
+    const endDate   = `${ey}-${pad(em)}-${pad(ed)}`;
+    if (new Date(startDate) > new Date(endDate)) { setError("La fecha inicio no puede ser posterior a la fecha fin."); return; }
+    onAdd({ label: preview, start: startDate, end: endDate });
+    onClose();
+  };
+
+  const DateRow = ({ label, d, setD, m, setM, y, setY }) => (
+    <div>
+      <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>{label}</label>
+      <div style={{ display: "flex", gap: 8 }}>
+        <select value={d} onChange={e => setD(e.target.value)} style={{ ...C.input, width: "28%", padding: "9px 10px", cursor: "pointer" }}>
+          {days.map(v => <option key={v} value={v}>{v}</option>)}
+        </select>
+        <select value={m} onChange={e => setM(e.target.value)} style={{ ...C.input, width: "44%", padding: "9px 10px", cursor: "pointer" }}>
+          {months.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+        </select>
+        <select value={y} onChange={e => setY(e.target.value)} style={{ ...C.input, width: "28%", padding: "9px 10px", cursor: "pointer" }}>
+          {years.map(v => <option key={v} value={v}>{v}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(10,20,40,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(4px)", padding: 20 }} onClick={onClose}>
+      <div style={{ ...C.card, width: "100%", maxWidth: 460, animation: "fadeIn .2s ease" }} onClick={e => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+          <div>
+            <h3 style={{ fontSize: 16, fontWeight: 800, color: C.text, margin: "0 0 4px" }}>Agregar período personalizado</h3>
+            <p style={{ fontSize: 12, color: C.lbl, margin: 0 }}>Define el rango de fechas del nuevo período de reporte</p>
+          </div>
+          <button onClick={onClose} style={{ background: "#ECEFF1", border: "none", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", color: "#546E7A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>×</button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <DateRow label="Fecha de inicio" d={sd} setD={setSd} m={sm} setM={setSm} y={sy} setY={setSy} />
+          <DateRow label="Fecha de fin"    d={ed} setD={setEd} m={em} setM={setEm} y={ey} setY={setEy} />
+
+          {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "#EF5350" }}>{error}</div>}
+
+          <div style={{ background: "#EBF3FD", border: "1px solid #C8D8EE", borderRadius: 8, padding: "10px 14px" }}>
+            <div style={{ fontSize: 10, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 }}>Vista previa de etiqueta</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#1A3E7A", fontFamily: "'JetBrains Mono',monospace" }}>{preview}</div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 4 }}>
+            <button onClick={onClose} style={{ ...btn("ghost"), padding: "9px 18px" }}>Cancelar</button>
+            <button onClick={handleAdd} style={{ ...btn("success"), padding: "9px 22px" }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="white" strokeWidth="2.2" strokeLinecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="white" strokeWidth="2.2" strokeLinecap="round"/></svg>
+              Agregar período
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  UPLOAD SECTION
+// ════════════════════════════════════════════════════════════════════════════════
+function UploadSection({ token, onSuccess }) {
+  const [drag,           setDrag]           = useState(false);
+  const [file,           setFile]           = useState(null);
+  const [periods,        setPeriods]        = useState(DEFAULT_PERIODS);
+  const [selected,       setSelected]       = useState(DEFAULT_PERIODS[DEFAULT_PERIODS.length - 1]);
+  const [processing,     setProcessing]     = useState(false);
+  const [uploading,      setUploading]      = useState(false);
+  const [preview,        setPreview]        = useState(null);
+  const [error,          setError]          = useState("");
+  const [success,        setSuccess]        = useState("");
+  const [showAddPeriod,  setShowAddPeriod]  = useState(false);
+  const [showConfig,     setShowConfig]     = useState(false);
+  // PUNTO 7 — config del reporte
+  const [downloadName,   setDownloadName]   = useState("Reporte_Indicadores");
+  const [reportTitle,    setReportTitle]    = useState("Avance de Indicadores");
+  const fileRef = useRef(null);
+
+  const handleAddPeriod = (p) => {
+    if (periods.find(x => x.label === p.label)) return;
+    const updated = [...periods, p].sort((a, b) => a.start.localeCompare(b.start));
+    setPeriods(updated);
+    setSelected(p);
+  };
+
+  const processFile = useCallback(async (f) => {
+    if (!f?.name.match(/\.xlsx?$/i)) { setError("Solo archivos .xlsx / .xls"); return; }
+    setFile(f); setError(""); setPreview(null); setSuccess("");
+    setProcessing(true);
+    try {
+      const ab  = await f.arrayBuffer();
+      const wb  = XLSX.read(ab, { type: "array" });
+      const ws  = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      setPreview(processExcel(raw));
+    } catch (e) { setError("Error al procesar el Excel: " + e.message); setFile(null); }
+    finally { setProcessing(false); }
+  }, []);
+
+  const handleUpload = async () => {
+    if (!preview || !file) return;
+    setUploading(true); setError(""); setSuccess("");
+    try {
+      const dataToSave = {
+        ...preview,
+        reportConfig: {
+          downloadName: downloadName.trim() || "Reporte_Indicadores",
+          reportTitle:  reportTitle.trim()  || "Avance de Indicadores",
+        },
+      };
+      await apiFetch("/api/admin/periods", {
+        method: "POST",
+        body: JSON.stringify({ period_label: selected.label, period_start: selected.start, period_end: selected.end, filename: file.name, processed_data: dataToSave }),
+      }, token);
+      setSuccess(`✓ Período "${selected.label}" guardado correctamente.`);
+      setFile(null); setPreview(null);
+      onSuccess();
+    } catch (e) { setError("Error al guardar: " + e.message); }
+    finally { setUploading(false); }
+  };
+
+  const safeFilename = (downloadName.trim() || "Reporte_Indicadores").replace(/\s+/g, "_");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Cargar nuevo período</h3>
+
+      {/* ── Selector de período ── */}
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+          <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.7 }}>Período de reporte</label>
+          {/* PUNTO 2 — botón agregar fecha */}
+          <button onClick={() => setShowAddPeriod(true)} style={{ ...btn("ghost"), padding: "5px 12px", fontSize: 11 }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg>
+            Agregar fecha
+          </button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 270, overflowY: "auto", paddingRight: 2 }}>
+          {periods.map((opt) => {
+            const isSel    = opt.label === selected.label;
+            const isCustom = !DEFAULT_PERIODS.find(p => p.label === opt.label);
+            return (
+              <div key={opt.label} onClick={() => setSelected(opt)}
+                style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 8, cursor: "pointer", border: `1.5px solid ${isSel ? "#3B6CB7" : "#D0E4F8"}`, background: isSel ? "#EBF3FD" : "white", transition: "all .12s" }}>
+                <div style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, border: `2px solid ${isSel ? "#3B6CB7" : "#B0C8E0"}`, background: isSel ? "#3B6CB7" : "transparent", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {isSel && <div style={{ width: 6, height: 6, borderRadius: "50%", background: "white" }} />}
+                </div>
+                <span style={{ fontSize: 12, fontFamily: "'JetBrains Mono',monospace", fontWeight: isSel ? 700 : 500, color: isSel ? "#1A3E7A" : C.lbl, flex: 1 }}>{opt.label}</span>
+                {isCustom && <span style={{ fontSize: 9, background: "#E8F0FE", color: "#3B6CB7", padding: "2px 7px", borderRadius: 4, fontWeight: 700, letterSpacing: 0.4 }}>NUEVO</span>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Zona drag & drop ── */}
+      <div onClick={() => fileRef.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={e => { e.preventDefault(); setDrag(false); processFile(e.dataTransfer.files[0]); }}
+        style={{ border: `2px dashed ${drag ? "#3B6CB7" : "#A8C0DC"}`, borderRadius: 12, padding: "28px 20px", textAlign: "center", cursor: "pointer", transition: "all .2s", background: drag ? "rgba(59,108,183,.06)" : "#FAFCFF" }}>
+        <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => processFile(e.target.files[0])} />
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" style={{ margin: "0 auto 10px", display: "block", color: "#2A5AA0" }}>
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          <polyline points="17 8 12 3 7 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          <line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+        </svg>
+        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: processing ? "#3B6CB7" : file ? "#2E7D32" : "#4A6A8A" }}>
+          {processing ? "⟳ Procesando..." : file ? `✓ ${file.name}` : "Arrastra el archivo Excel aquí o haz clic"}
+        </p>
+        <p style={{ margin: "4px 0 0", fontSize: 11, color: C.sub }}>Formatos: .xlsx / .xls</p>
+      </div>
+
+      {/* ── PUNTO 7: Config del reporte ── */}
+      <div style={{ border: "1px solid #D0E4F8", borderRadius: 12, overflow: "hidden" }}>
+        <button onClick={() => setShowConfig(v => !v)}
+          style={{ width: "100%", padding: "11px 16px", background: "#F0F6FF", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "'Outfit',sans-serif" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="#3B6CB7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="#3B6CB7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <span style={{ fontSize: 13, fontWeight: 700, color: "#1A3E7A" }}>Configuración del reporte de descarga</span>
+          </div>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d={showConfig ? "M2 8L6 4L10 8" : "M2 4L6 8L10 4"} stroke="#3B6CB7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        {showConfig && (
+          <div style={{ padding: "16px", background: "white", display: "flex", flexDirection: "column", gap: 14 }}>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Nombre del archivo descargable</label>
+              <input value={downloadName} onChange={e => setDownloadName(e.target.value)} placeholder="Reporte_Indicadores" style={C.input} />
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>
+                Los usuarios verán: <strong style={{ fontFamily: "'JetBrains Mono',monospace", color: "#1A2438" }}>{safeFilename}_CALCULADO.xlsx</strong>
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Título del avance / reporte</label>
+              <input value={reportTitle} onChange={e => setReportTitle(e.target.value)} placeholder="Avance de Indicadores" style={C.input} />
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>
+                Aparecerá como encabezado en el archivo descargado
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Preview procesamiento ── */}
+      {preview && file && (
+        <div style={{ background: "#EBF5F0", border: "1.5px solid #A8D8C0", borderRadius: 10, padding: "14px 16px", animation: "fadeIn .3s ease" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D5A", marginBottom: 10 }}>✓ Excel procesado correctamente</div>
+          <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+            {/* PUNTO 3 — sin cumplimiento global */}
+            {[
+              { label: "Archivo",     value: file.name },
+              { label: "Entidades",   value: preview.totalEntities ?? "?" },
+              { label: "Indicadores", value: preview.indicators?.length ?? "?" },
+            ].map(({ label, value }) => (
+              <div key={label}>
+                <div style={{ fontSize: 10, color: "#7A9AB8", textTransform: "uppercase", letterSpacing: 0.6 }}>{label}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono',monospace" }}>{value}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {error   && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350" }}>{error}</div>}
+      {success && <div style={{ background: "#E8F5E9", border: "1px solid #A5D6A7", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#2E7D32" }}>{success}</div>}
+
+      <button onClick={handleUpload} disabled={!preview || uploading}
+        style={{ ...btn("primary"), justifyContent: "center", padding: "12px", opacity: (!preview || uploading) ? 0.5 : 1 }}>
+        {uploading ? "Guardando período..." : "Guardar período en la base de datos"}
+      </button>
+
+      {showAddPeriod && <AddPeriodModal onAdd={handleAddPeriod} onClose={() => setShowAddPeriod(false)} />}
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  PERIODS LIST
+// ════════════════════════════════════════════════════════════════════════════════
+function PeriodsList({ token, refreshKey }) {
+  const [periods,  setPeriods]  = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [deleting, setDeleting] = useState(null);
+  const [error,    setError]    = useState("");
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`${BACKEND}/api/periods`)
+      .then(r => r.json())
+      .then(d => { setPeriods(d.periods || []); setLoading(false); })
+      .catch(e => { setError(e.message); setLoading(false); });
+  }, [refreshKey]);
+
+  const handleDelete = async (id, label) => {
+    if (!confirm(`¿Eliminar "${label}"? Esta acción no se puede deshacer.`)) return;
+    setDeleting(id);
+    try {
+      await apiFetch(`/api/admin/periods/${id}`, { method: "DELETE" }, token);
+      setPeriods(prev => prev.filter(p => p.id !== id));
+    } catch (e) { setError("Error al eliminar: " + e.message); }
+    finally { setDeleting(null); }
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>
+        Períodos registrados
+        {!loading && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: C.lbl }}>({periods.length})</span>}
+      </h3>
+
+      {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350" }}>{error}</div>}
+      {loading && [1,2,3].map(i => <div key={i} style={{ height: 76, borderRadius: 12, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}
+
+      {!loading && periods.length === 0 && (
+        <div style={{ textAlign: "center", padding: "40px 20px", color: C.lbl, fontSize: 13 }}>
+          No hay períodos cargados. Usa "Cargar Excel" para agregar el primero.
+        </div>
+      )}
+
+      {!loading && periods.map((p) => (
+        <div key={p.id} style={{ background: "white", border: "1px solid #D8E8F0", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", boxShadow: "0 1px 6px rgba(59,108,183,0.07)" }}>
+          <div style={{ flex: 1, minWidth: 180 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono',monospace" }}>{p.period_label}</div>
+            {/* PUNTO 3 — sin badge de % cumplimiento */}
+            <div style={{ fontSize: 11, color: C.lbl, marginTop: 3 }}>{p.filename} · {p.total_entities ?? "?"} entidades</div>
+            <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>
+              Actualizado: {new Date(p.updated_at).toLocaleString("es-EC")} · {p.uploaded_by_email || "admin"}
+            </div>
+          </div>
+          <button onClick={() => handleDelete(p.id, p.period_label)} disabled={deleting === p.id}
+            style={{ ...btn("danger"), padding: "7px 12px", fontSize: 12, opacity: deleting === p.id ? 0.5 : 1 }}>
+            {deleting === p.id ? "..." : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <polyline points="3 6 5 6 21 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M19 6l-1 14H6L5 6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M10 11v6M14 11v6" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M9 6V4h6v2" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  AUDIT LOG — PUNTO 8: fetch corregido con token directo
+// ════════════════════════════════════════════════════════════════════════════════
+function AuditLog({ token }) {
+  const [logs,    setLogs]    = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState("");
+
+  const actionColors = { upload: "#1B5E20", delete: "#B71C1C", login: "#0D47A1" };
+  const actionBg     = { upload: "#E8F5E9", delete: "#FFEBEE", login: "#E3F2FD" };
+  const actionLabels = { upload: "CARGA",   delete: "ELIMINACIÓN", login: "ACCESO" };
+  const actionIcons  = {
+    upload: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12",
+    delete: "M3 6h18M19 6l-1 14H6L5 6M9 6V4h6v2",
+    login:  "M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3",
+  };
+
+  useEffect(() => {
+    if (!token) { setError("Sin token de sesión."); setLoading(false); return; }
+    setLoading(true);
+    setError("");
+
+    // ── PUNTO 8: fetch correcto con Authorization header ──────────────────────
+    fetch(`${BACKEND}/api/admin/audit`, {
+      method:  "GET",
+      headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+    })
+      .then(async r => {
+        const json = await r.json();
+        if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
+        return json;
+      })
+      .then(d => { setLogs(d.logs || []); })
+      .catch(e => { setError(e.message); })
+      .finally(() => { setLoading(false); });
+  }, [token]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Registro de actividad</h3>
+        {!loading && logs.length > 0 && (
+          <span style={{ fontSize: 11, color: C.lbl, background: "#EEF5FD", padding: "3px 10px", borderRadius: 20, border: "1px solid #C8D8EE" }}>
+            Últimas {logs.length} acciones
+          </span>
+        )}
+      </div>
+
+      {error && (
+        <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, padding: "12px 16px" }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#C62828", marginBottom: 4 }}>No se pudo cargar el registro</div>
+          <div style={{ fontSize: 12, color: "#EF5350", marginBottom: 8 }}>{error}</div>
+          <div style={{ fontSize: 11, color: "#8B0000", lineHeight: 1.6 }}>
+            Verifica que en Supabase → Table Editor → <code>admin_audit_log</code> exista la política:<br/>
+            <code style={{ background: "#FFE0E0", padding: "1px 5px", borderRadius: 3 }}>auth_can_read_own_audit</code> con: <code>USING (user_id = auth.uid())</code>
+          </div>
+        </div>
+      )}
+
+      {loading && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{[1,2,3,4].map(i => <div key={i} style={{ height: 58, borderRadius: 10, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}</div>}
+
+      {!loading && !error && logs.length === 0 && (
+        <div style={{ textAlign: "center", padding: "44px 20px" }}>
+          <div style={{ fontSize: 36, marginBottom: 10 }}>📋</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 6 }}>Sin actividad registrada</div>
+          <div style={{ fontSize: 12, color: C.lbl, maxWidth: 320, margin: "0 auto", lineHeight: 1.6 }}>
+            El registro se llenará automáticamente cuando se realicen acciones como cargar o eliminar períodos.
+          </div>
+        </div>
+      )}
+
+      {!loading && logs.map((log) => {
+        const color = actionColors[log.action] || "#37474F";
+        const bg    = actionBg[log.action]     || "#ECEFF1";
+        const icon  = actionIcons[log.action]  || "M12 5v14M5 12h14";
+        const label = actionLabels[log.action] || log.action?.toUpperCase();
+        return (
+          <div key={log.id} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px", borderRadius: 10, background: "white", border: "1px solid #E0EAF4", boxShadow: "0 1px 4px rgba(59,108,183,0.06)", animation: "fadeIn .2s ease" }}>
+            <div style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                <path d={icon} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <span style={{ fontSize: 10, fontWeight: 800, color: "white", background: color, padding: "2px 8px", borderRadius: 4, letterSpacing: 0.6 }}>{label}</span>
+                {log.period && <span style={{ fontSize: 12, color: C.text, fontWeight: 600, fontFamily: "'JetBrains Mono',monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{log.period}</span>}
+              </div>
+              <div style={{ fontSize: 11, color: C.lbl }}>
+                {log.filename && <span>{log.filename} &middot; </span>}
+                {log.user_email || "admin"}
+                {log.ip_address && <span style={{ color: "#B0BEC5" }}> &middot; {log.ip_address}</span>}
+              </div>
+            </div>
+            <div style={{ fontSize: 10, color: C.sub, fontFamily: "'JetBrains Mono',monospace", flexShrink: 0, textAlign: "right", lineHeight: 1.6 }}>
+              {new Date(log.created_at).toLocaleDateString("es-EC")}<br/>
+              <strong>{new Date(log.created_at).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" })}</strong>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ════════════════════════════════════════════════════════════════════════════════
+//  COMPONENTE PRINCIPAL
+// ════════════════════════════════════════════════════════════════════════════════
+export default function AdminPanel() {
+  const [session,    setSession]    = useState(null);
+  const [activeTab,  setActiveTab]  = useState("upload");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [checking,   setChecking]   = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session: s } }) => { setSession(s); setChecking(false); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => { await supabase.auth.signOut(); setSession(null); };
+  const token = session?.access_token;
+
+  const TABS = [
+    { id: "upload",  label: "Cargar Excel", icon: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" },
+    { id: "periods", label: "Períodos",     icon: "M3 6h18M7 12h10M11 18h2" },
+    { id: "audit",   label: "Actividad",    icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" },
+  ];
+
+  if (checking) {
+    return (
+      <>
+        <style>{GLOBAL_CSS}</style>
+        <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: 32, height: 32, border: "3px solid #C8D8EC", borderTopColor: "#3B6CB7", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+        </div>
+      </>
+    );
+  }
+
+  if (!session) {
+    return (
+      <>
+        <style>{GLOBAL_CSS}</style>
+        <LoginScreen onLogin={s => setSession(s)} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <style>{GLOBAL_CSS}</style>
+      <div style={{ minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column", alignItems: "center", padding: "0 0 60px", fontFamily: "'Outfit',sans-serif", color: C.text }}>
+
+        {/* ── HEADER — PUNTO 4: "Admin Mintel", sin correo ── */}
+        <header style={C.header}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ width: 34, height: 34, borderRadius: 9, background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {/* Mismo ícono que login — reemplazar con <img src="/logo-mintel.png" style={{width:22,height:22,objectFit:"contain"}}/> */}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="3" width="20" height="14" rx="2" stroke="white" strokeWidth="1.8"/>
+                <path d="M8 21h8M12 17v4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+                <path d="M7 8l3 3 2-2 3 3" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "white", letterSpacing: 0.3 }}>Admin Mintel</div>
+              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>Panel de Administración</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <a href="/" style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", textDecoration: "none", display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", background: "rgba(255,255,255,.08)", borderRadius: 7, border: "1px solid rgba(255,255,255,.15)", transition: "background .15s" }}
+              onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,.16)"}
+              onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,.08)"}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
+              Dashboard
+            </a>
+            <button onClick={handleLogout}
+              style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 7, padding: "6px 14px", cursor: "pointer", fontFamily: "'Outfit',sans-serif", display: "flex", alignItems: "center", gap: 6, transition: "background .15s" }}
+              onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,.1)"}
+              onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              Cerrar sesión
+            </button>
+          </div>
+        </header>
+
+        {/* ── Contenido ── */}
+        <div style={{ width: "100%", maxWidth: 1000, padding: "32px 24px", display: "flex", flexDirection: "column", gap: 24 }}>
+
+          {/* Tabs */}
+          <div style={{ display: "flex", gap: 4, background: "#C8DCF0", borderRadius: 13, padding: 4 }}>
+            {TABS.map(tab => (
+              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, padding: "10px 12px", border: "none", borderRadius: 10, background: activeTab === tab.id ? "white" : "transparent", color: activeTab === tab.id ? C.text : "#5A7A9A", fontWeight: activeTab === tab.id ? 700 : 500, fontSize: 13, cursor: "pointer", transition: "all .15s", boxShadow: activeTab === tab.id ? "0 2px 10px rgba(0,0,0,.08)" : "none", fontFamily: "'Outfit',sans-serif" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d={tab.icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={C.card}>
+            {activeTab === "upload"  && <UploadSection token={token} onSuccess={() => { setRefreshKey(k => k + 1); setActiveTab("periods"); }} />}
+            {activeTab === "periods" && <PeriodsList   token={token} refreshKey={refreshKey} />}
+            {activeTab === "audit"   && <AuditLog      token={token} />}
+          </div>
+
+          {/* PUNTO 7 — footer sin mencionar Supabase */}
+          <div style={{ textAlign: "center", fontSize: 11, color: "#A0B4C8" }}>
+            Sesión activa · Ministerio de Telecomunicaciones y de la Sociedad de la Información
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
