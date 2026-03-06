@@ -352,7 +352,6 @@ function LoginScreen({ onLogin }) {
           )}
           {locked && (
             <div style={{ marginBottom: 14, padding: "16px", borderRadius: 10, background: "#FFEBEE", border: "1.5px solid #EF5350", textAlign: "center" }}>
-              <div style={{ fontSize: 30, marginBottom: 8 }}>🔒</div>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#C62828", marginBottom: 4 }}>Acceso bloqueado temporalmente</div>
               <div style={{ fontSize: 13, color: "#E53935" }}>
                 Demasiados intentos fallidos.<br/>
