@@ -5,7 +5,6 @@ import { pctColor, getInstLink } from "./utils";
 // ─── DiamondChart ─────────────────────────────────────────────────────────────
 export function DiamondChart({ domainData, size = 300, dark, onClick }) {
   const [hov, setHov] = useState(null);
-  // Increased default size from 240→300 and adjusted padding
   const PAD = 48;
   const svgW = size + PAD * 2;
   const svgH = size + PAD * 2;
@@ -28,14 +27,12 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
   const allVals = domainKeys.map(d => domainData[d]).filter(v => v != null);
   const globalAvg = allVals.length > 0 ? allVals.reduce((a, b) => a + b, 0) / allVals.length : null;
 
-  // Tooltip for hovered domain — shown on the LEFT side of chart
   const hovTooltip = hov ? (() => {
     const idx = domainKeys.indexOf(hov);
     const [px, py] = dataPoints[idx];
     const pct = domainData[hov];
     const color = DCFG[hov].color;
     const boxW = 110, boxH = 44;
-    // Always show to the LEFT of the chart area
     const bx = 4;
     const by = Math.max(4, Math.min(py - boxH / 2, svgH - boxH - 4));
     return { hov, px, py, pct, color, bx, by, boxW, boxH };
@@ -68,7 +65,6 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
           fill="rgba(59,108,183,0.18)" stroke="#3B6CB7" strokeWidth="2"
           strokeLinejoin="round" strokeDasharray="5,3" />
 
-        {/* Domain labels around diamond — CONTEXTO / DATOS / IMPACTO / USO */}
         {domainKeys.map((d, i) => {
           const labelR = maxR + 22;
           const [lx, ly] = pt(angles[i], labelR);
@@ -100,7 +96,6 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
           );
         })}
 
-        {/* Dots rendered on top of labels */}
         {domainKeys.map((d, i) => {
           const [px, py] = dataPoints[i];
           const color = DCFG[d].color;
@@ -113,34 +108,24 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
           );
         })}
 
-        {/* Center % removed intentionally */}
-
-        {/* Hover tooltip — fixed to LEFT side of SVG */}
         {hovTooltip && (() => {
           const { hov: hd, px, py, pct, color, bx, by, boxW, boxH } = hovTooltip;
           return (
             <g style={{ pointerEvents: "none" }}>
-              {/* Connector line */}
               <line x1={px} y1={py} x2={bx + boxW} y2={by + boxH / 2}
                 stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".45" />
-              {/* Shadow */}
               <rect x={bx + 2} y={by + 3} width={boxW} height={boxH} rx={7}
                 fill="rgba(0,0,0,0.22)" />
-              {/* Background */}
               <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
                 fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
-              {/* Border */}
               <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
                 fill="none" stroke={color} strokeWidth="1.3" opacity=".6" />
-              {/* Top accent bar */}
               <rect x={bx + 1} y={by} width={boxW - 2} height={4} rx={3}
                 fill={color} opacity=".85" />
-              {/* Domain name */}
               <text x={bx + 10} y={by + 18} fontSize="9" fontWeight="800"
                 fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">
                 {hd}
               </text>
-              {/* Percentage */}
               <text x={bx + 10} y={by + 34} fontSize="13" fontWeight="900"
                 fill="rgba(220,238,255,0.95)" fontFamily="'JetBrains Mono',monospace">
                 {pct != null ? `${pct.toFixed(1)}%` : "—"}
@@ -160,9 +145,7 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
   const PAD = 80, svgW = size + PAD * 2, svgH = size + PAD * 2;
   const SHIFT_X = 80;
   const cx = svgW / 2 + SHIFT_X, cy = svgH / 2, maxR = size / 2;
-  // Shift the whole content right so legend+spider are centered in the wider modal window
   const CONTENT_SHIFT = 120;
-  // Expand total SVG width to avoid clipping the spider on the right
   const totalSvgW = svgW + CONTENT_SHIFT;
   const codes = Object.keys(indicatorData || {});
   const n = codes.length;
@@ -188,38 +171,26 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
     if (!domainGroups[dom]) domainGroups[dom] = [];
     domainGroups[dom].push(i);
   });
-  const domainLabelR = maxR + 58;
-  const domainLabels = Object.entries(domainGroups).map(([key, idxs]) => {
-    const midIdx = idxs[Math.floor(idxs.length / 2)];
-    const [lx, ly] = pt(angles[midIdx], domainLabelR);
-    const fullName = { C:"CONTEXTO", D:"DATOS", I:"IMPACTO", U:"USO" }[key] || key;
-    return { key, fullName, lx, ly: key === "I" ? ly - 38 : ly };
-  });
 
   const domainOrder = ["C", "D", "I", "U"];
   const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
 
-  // ── Left legend panel: sorted descending by pct ───────────────────────────
-  // Each domain group sorted desc, then all stacked
   const LEGEND_W = 240;
   const LEGEND_X = -LEGEND_W - 16;
   const LEGEND_ROW_H = 22;
   const LEGEND_HEADER_H = 20;
   const LEGEND_GAP = 12;
 
-  // Build sorted legend rows per domain
   const legendGroups = domainOrder.map(key => {
     const domCodes = codes.filter(c => c[0] === key);
     const sorted = [...domCodes].sort((a, b) => (indicatorData[b] ?? 0) - (indicatorData[a] ?? 0));
     return { key, color: dc[key] || "#3B6CB7", sorted };
   }).filter(g => g.sorted.length > 0);
 
-  // Compute total legend height to vertically center it
   let totalLegendH = 0;
   legendGroups.forEach(g => { totalLegendH += LEGEND_HEADER_H + g.sorted.length * LEGEND_ROW_H + LEGEND_GAP; });
   const legendStartY = Math.max(8, cy - totalLegendH / 2);
 
-  // ── Tooltip: shown just below the hovered point ───────────────────────────
   const buildLines = (desc, maxChars = 34) => {
     if (!desc) return [];
     const words = desc.split(" ");
@@ -236,8 +207,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
 
   const hovDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
   const TOOLTIP_W = 220;
-
-  const panelH = 0; // no bottom panel needed (legend is on the left now)
   const totalSvgH = svgH;
 
   return (
@@ -248,7 +217,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
         style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8 }}
       >
         <g transform={`translate(${CONTENT_SHIFT}, 0)`}>
-        {/* Grid */}
         {levels.map((lv, li) => (
           <polygon key={lv}
             points={angles.map(a => pt(a, maxR * lv)).map(([x,y]) => `${x},${y}`).join(" ")}
@@ -259,18 +227,15 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
         })}
 
-        {/* Data polygon */}
         <polygon
           points={dpts.map(([x,y]) => `${x},${y}`).join(" ")}
           fill="rgba(59,108,183,0.12)" stroke="#3B6CB7" strokeWidth="1.8"
           strokeLinejoin="round" strokeDasharray="5,3" />
 
-        {/* Data points + code labels around them */}
         {codes.map((code, i) => {
           const [px, py] = dpts[i];
           const isH = hoveredCode === code;
           const color = dc[code[0]] || "#3B6CB7";
-          // Label position: a bit further out than the point
           const lR = maxR + 20;
           const [lx, ly] = pt(angles[i], lR);
           let anchor = "middle";
@@ -278,7 +243,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           if (lx > cx + 8) anchor = "start";
           return (
             <g key={code}>
-              {/* Code label */}
               <g style={{ cursor: "pointer" }}
                 onMouseEnter={() => setHoveredCode(code)}
                 onMouseLeave={() => setHoveredCode(null)}>
@@ -295,7 +259,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
                   {code}
                 </text>
               </g>
-              {/* Dot on top */}
               <circle cx={px} cy={py} r={isH ? 6 : 4}
                 fill={color} stroke="white" strokeWidth="1.5"
                 style={{ cursor: "pointer", transition: "r .15s" }}
@@ -305,7 +268,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           );
         })}
 
-        {/* ── Tooltip: just below the hovered point, never overlapping it ── */}
         {hoveredCode && hovDesc && (() => {
           const idx = codes.indexOf(hoveredCode);
           const [px, py] = dpts[idx];
@@ -315,53 +277,38 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           const lineH = 13;
           const headerH = 32;
           const actualH = headerH + lines.length * lineH + 12;
-          const GAP = 10; // gap below the point
+          const GAP = 10;
 
-          // Center tooltip horizontally on the point, clamp within SVG
           let bx = px - TOOLTIP_W / 2;
           bx = Math.max(2, Math.min(bx, svgW - TOOLTIP_W - 2));
-          // Place below the point
           const by = py + GAP;
 
           return (
             <g style={{ pointerEvents: "none" }}>
-              {/* Vertical stem from point down to box */}
               <line x1={px} y1={py + 6} x2={px} y2={by}
                 stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".5" />
-              {/* Shadow */}
               <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7}
                 fill="rgba(0,0,0,0.28)" />
-              {/* Background */}
               <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
                 fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
-              {/* Border */}
               <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
                 fill="none" stroke={color} strokeWidth="1.3" opacity=".55" />
-              {/* Top accent bar */}
               <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3}
                 fill={color} opacity=".85" />
-
-              {/* Code badge */}
               <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
                 fill={color} opacity=".22" />
               <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
                 fill="none" stroke={color} strokeWidth=".9" opacity=".5" />
               <text x={bx + 15} y={by + 20} fontSize="10" fontWeight="800"
                 fill={color} fontFamily="'JetBrains Mono',monospace">{hoveredCode}</text>
-
-              {/* Percentage of this indicator */}
               <text
                 x={bx + TOOLTIP_W - 10} y={by + 20}
                 textAnchor="end" fontSize="11" fontWeight="900"
                 fill={color} fontFamily="'JetBrains Mono',monospace">
                 {pct != null ? `${pct.toFixed(1)}%` : "—"}
               </text>
-
-              {/* Separator */}
               <line x1={bx + 10} y1={by + headerH} x2={bx + TOOLTIP_W - 10} y2={by + headerH}
                 stroke={color} strokeWidth=".6" opacity=".28" />
-
-              {/* Description lines */}
               {lines.map((l, li) => (
                 <text key={li} x={bx + 10} y={by + headerH + 11 + li * lineH}
                   fontSize="9" fill="rgba(220,238,255,0.92)"
@@ -371,14 +318,11 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           );
         })()}
 
-        {/* Domain group labels intentionally removed — shown in left legend instead */}
-
         <text x={cx} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
           fill={dark ? "#6A8AA0" : "#5A6A7A"} fontFamily="'Outfit',sans-serif">
           Indicadores ({totalCount} inst.)
         </text>
 
-        {/* ── LEFT legend panel: sorted descending per domain ── */}
         {(() => {
           let curY = legendStartY;
           return legendGroups.map((group) => {
@@ -386,7 +330,6 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
             curY += LEGEND_HEADER_H + group.sorted.length * LEGEND_ROW_H + LEGEND_GAP;
             return (
               <g key={group.key}>
-                {/* Domain header */}
                 <rect x={LEGEND_X} y={groupStartY - 1} width={LEGEND_W} height={LEGEND_HEADER_H - 2} rx={4}
                   fill={group.color} opacity=".13" />
                 <text x={LEGEND_X + 8} y={groupStartY + 13} fontSize="11" fontWeight="800"
@@ -435,7 +378,7 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
           });
         })()}
 
-        </g>{/* end CONTENT_SHIFT group */}
+        </g>
       </svg>
     </div>
   );
@@ -462,7 +405,6 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
           flexDirection: "column",
           alignItems: "center",
           gap: 12,
-          // Wide enough for chart + left legend panel
           maxWidth: "99vw",
           width: "min(1000px, 99vw)",
           maxHeight: "96vh",
@@ -492,7 +434,6 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
             ×
           </button>
         </div>
-        {/* Overflow visible so tooltip can escape */}
         <div style={{
           overflowY: "auto", overflowX: "visible",
           width: "100%", display: "flex", justifyContent: "center"
@@ -532,27 +473,21 @@ function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit
   const navBtn = (dir) => { const n = page + dir; if (n >= 0 && n < totalPages) setPage(n); };
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
-      <div style={{ display:"flex", alignItems:"baseline", gap:6 }}>
-        <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:28, fontWeight:900, color:colorBar, lineHeight:1 }}>
-          {totalVal.toLocaleString("es-EC")}
-        </span>
-        <span style={{ fontSize:10, color:lblClr }}>{unit}</span>
-      </div>
-      <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
+    <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
+      <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
         {pageRows.map((row, i) => (
-          <div key={row.name} style={{ display:"flex", alignItems:"center", gap:5 }}>
-            <div style={{ width:14, fontSize:8, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
-            <div style={{ width:110, fontSize:9, color:lblClr, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flexShrink:0 }} title={row.name}>
+          <div key={row.name} style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <div style={{ width:16, fontSize:10, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
+            <div style={{ width:120, fontSize:11, color:lblClr, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flexShrink:0 }} title={row.name}>
               {row.name.length > 15 ? row.name.slice(0,15)+"…" : row.name}
             </div>
-            <div style={{ flex:1, height:8, background:barBg, borderRadius:3, overflow:"hidden" }}>
+            <div style={{ flex:1, height:9, background:barBg, borderRadius:3, overflow:"hidden" }}>
               <div style={{ height:"100%", width:`${(row.val/maxVal)*100}%`, background:colorBar, borderRadius:3 }}/>
             </div>
-            <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:9, fontWeight:700, color:numClr, width:26, textAlign:"right", flexShrink:0 }}>{row.val}</div>
+            <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, fontWeight:700, color:numClr, width:28, textAlign:"right", flexShrink:0 }}>{row.val}</div>
           </div>
         ))}
-        {!rows.length && <div style={{ fontSize:10, color:lblClr, textAlign:"center", padding:"8px 0" }}>Sin datos numéricos</div>}
+        {!rows.length && <div style={{ fontSize:11, color:lblClr, textAlign:"center", padding:"8px 0" }}>Sin datos numéricos</div>}
       </div>
       {totalPages > 1 && (
         <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginTop:2 }}>
@@ -567,51 +502,28 @@ function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit
   );
 }
 
-// ─── MiniListChart ────────────────────────────────────────────────────────────
-function MiniListChart({ withPub, withoutPub, dark, colorBar }) {
+// ─── MiniListChart — solo muestra instituciones CON publicaciones ──────────────
+function MiniListChart({ withPub, dark, colorBar }) {
   const [page, setPage] = useState(0);
-  const [tab, setTab]   = useState(false);
-  const rows = tab ? withoutPub : withPub;
+  const rows = withPub;
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  const accentColor = tab ? "#F78614" : colorBar;
   const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
   const navBtn = (dir) => { const n = page + dir; if (n >= 0 && n < totalPages) setPage(n); };
 
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
-      <div style={{ display:"flex", alignItems:"baseline", gap:6 }}>
-        <span style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:28, fontWeight:900, color:accentColor, lineHeight:1 }}>
-          {rows.length}
-        </span>
-        <span style={{ fontSize:10, color:lblClr }}>instituciones</span>
-      </div>
-      <div style={{ display:"flex", gap:5 }}>
-        {[{ label:`Con pub. (${withPub.length})`, val:false, color:colorBar },
-          { label:`Sin pub. (${withoutPub.length})`, val:true, color:"#F78614" }].map(t => (
-          <button key={String(t.val)} onClick={() => { setTab(t.val); setPage(0); }}
-            style={{
-              flex:1, padding:"3px 0", fontSize:9, fontWeight:700, borderRadius:5,
-              border:`1.5px solid ${t.val===tab ? t.color : (dark?"#253545":"#C8D4E0")}`,
-              background:t.val===tab?(dark?"#1A2C40":"#EBF3FD"):"transparent",
-              color:t.val===tab?t.color:(dark?"#5A7A9A":"#8A9AAA"),
-              cursor:"pointer", transition:"all .15s", outline:"none",
-            }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <div style={{ display:"flex", flexDirection:"column", gap:3 }}>
+      <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
         {pageRows.map((name, i) => (
-          <div key={name} style={{ display:"flex", alignItems:"center", gap:5 }}>
-            <div style={{ width:14, fontSize:8, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
-            <div style={{ width:7, height:7, borderRadius:"50%", background:accentColor, flexShrink:0 }} />
-            <div style={{ flex:1, fontSize:9, color:dark?"#A0BDD0":"#37474F", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={name}>
+          <div key={name} style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <div style={{ width:16, fontSize:10, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
+            <div style={{ width:8, height:8, borderRadius:"50%", background:colorBar, flexShrink:0 }} />
+            <div style={{ flex:1, fontSize:11, color:dark?"#A0BDD0":"#37474F", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={name}>
               {name.length > 22 ? name.slice(0,22)+"…" : name}
             </div>
           </div>
         ))}
-        {!rows.length && <div style={{ fontSize:10, color:lblClr, textAlign:"center", padding:"6px 0" }}>Sin datos</div>}
+        {!rows.length && <div style={{ fontSize:11, color:lblClr, textAlign:"center", padding:"6px 0" }}>Sin datos</div>}
       </div>
       {totalPages > 1 && (
         <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
@@ -632,7 +544,7 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
   const [popup,      setPopup]      = useState(false);
   const [showInline, setShowInline] = useState(false);
 
-  const R=50, sw=13, cx=90, cy=68;
+  const R=62, sw=16, cx=110, cy=84;
   const toRad = deg => (deg - 180) * Math.PI / 180;
   const arc = (s, e, r) => {
     if (Math.abs(e - s) < 0.01) return "";
@@ -653,11 +565,11 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
   const textColor  = dark ? "#8AAAC0" : "#5A6A7A";
 
   const isHovSi = hovered === "si", isHovNo = hovered === "no";
-  const centerLabel = isHovSi ? labelSi : isHovNo ? labelNo : (totalLabel || "Cumplen");
-  const centerValue = isHovSi ? `${siPct}%` : isHovNo ? `${noPct}%`
-    : (totalValue != null ? totalValue.toLocaleString("es-EC") : valueSi);
+
+  // Center: when hovering show label+pct of hovered segment; at rest show % cumplido
+  const centerLabel = isHovSi ? labelSi : isHovNo ? labelNo : "Cumplido";
+  const centerValue = isHovSi ? `${siPct}%` : isHovNo ? `${noPct}%` : `${siPct}%`;
   const centerColor = isHovNo ? c2 : c1;
-  const showSubLabel = !hovered && totalLabel != null;
 
   return (
     <div className="chart-card" style={{ position:"relative", cursor: (inlineContent || canPopup) ? "pointer" : "default", ...extraStyle }}
@@ -668,7 +580,7 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
       <div className="chart-card-title" style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <span>{title}</span>
         {(inlineContent || canPopup) && (
-          <span style={{ fontSize:8.5, color:dark?"#5A7A9A":"#363636", fontWeight:400 }}>
+          <span style={{ fontSize:10, color:dark?"#5A7A9A":"#363636", fontWeight:400 }}>
             {inlineContent ? (showInline ? "← Volver" : "Ver detalle →") : "Ver lista →"}
           </span>
         )}
@@ -676,39 +588,24 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
 
       {!showInline && (
         <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", position:"relative", zIndex:1 }}>
-          <svg width={180} height={80} viewBox="0 0 180 80" style={{ overflow:"visible" }}>
+          <svg width={220} height={100} viewBox="0 0 220 100" style={{ overflow:"visible" }}>
             <path d={arc(0,180,OR)} fill="none" stroke={trackColor} strokeWidth={sw+3} strokeLinecap="round"/>
             <path d={arc(0,180,OR)} fill="none" stroke={dark?"#253A50":"#D8E8F4"} strokeWidth={sw} strokeLinecap="round"/>
             {dSi>0 && <path d={arc(0,dSi,OR)} fill="none" stroke={c1} strokeWidth={sw} strokeLinecap="round"
               onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}/>}
             {dNo>0 && <path d={arc(dSi,dSi+dNo,OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
               onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}/>}
-            <text x={cx} y={cy-14} textAnchor="middle" fontSize="8.5" fill={textColor} fontFamily="'Outfit',sans-serif">
+            {/* Label de contexto encima del valor */}
+            <text x={cx} y={cy-18} textAnchor="middle" fontSize="10.5" fill={textColor} fontFamily="'Outfit',sans-serif">
               {centerLabel}
             </text>
-            <text x={cx} y={cy+5} textAnchor="middle" fontSize="21" fontWeight="800"
+            {/* Valor central — siempre % */}
+            <text x={cx} y={cy+8} textAnchor="middle" fontSize="27" fontWeight="800"
               fill={centerColor} fontFamily="'JetBrains Mono',monospace">
               {centerValue}
             </text>
-            {showSubLabel && (
-              <text x={cx} y={cy+17} textAnchor="middle" fontSize="7.5" fill={textColor} fontFamily="'Outfit',sans-serif">
-                de {valueSi} inst.
-              </text>
-            )}
           </svg>
-          <div style={{ display:"flex", gap:8, marginTop:8, flexWrap:"wrap", justifyContent:"center" }}>
-            {[{seg:"si",c:c1,l:labelSi,p:siPct},{seg:"no",c:c2,l:labelNo,p:noPct}].map(({seg,c,l,p})=>(
-              <div key={seg}
-                onMouseEnter={e=>{e.stopPropagation();setHovered(seg);}}
-                onMouseLeave={()=>setHovered(null)}
-                style={{ display:"flex", alignItems:"center", gap:4 }}>
-                <div style={{ width:7, height:7, borderRadius:"50%", background:c, flexShrink:0 }}/>
-                <span style={{ fontSize:9, color:dark?"#7A9AB8":"#5A6A7A", lineHeight:1.3, whiteSpace:"nowrap" }}>
-                  {l} <strong style={{ color:c }}>{p}%</strong>
-                </span>
-              </div>
-            ))}
-          </div>
+          {/* ── Leyenda debajo ELIMINADA — solo aparece al hacer hover en el gauge ── */}
         </div>
       )}
 
@@ -750,7 +647,7 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
 }
 
 // ─── DomainGaugeChart ─────────────────────────────────────────────────────────
-const GAUGE_EXTRA = { minHeight: 210 };
+const GAUGE_EXTRA = { minHeight: 250 };
 
 export function DomainGaugeChart({ domain, dash, dark }) {
   const cfg = DCFG[domain];
@@ -782,9 +679,9 @@ export function DomainGaugeChart({ domain, dash, dark }) {
 
   if (bestInd.code === "D-001") {
     const withPub = c001Entities.filter(e => { const c = e.cells[`${domain}_${bestInd.row}`]; return c && !c.na && !c.isBool && (c.pct ?? 0) > 0; });
-    const withoutPub = c001Entities.filter(e => { const c = e.cells[`${domain}_${bestInd.row}`]; return !c || c.na || c.isBool || (c.pct ?? 0) === 0; });
     const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short;
-    const inlineContent = (<MiniListChart withPub={withPub.map(e => e.name)} withoutPub={withoutPub.map(e => e.name)} dark={dark} colorBar={cfg.color} />);
+    // Solo pasa instituciones CON publicaciones — elimina tabs y número grande
+    const inlineContent = (<MiniListChart withPub={withPub.map(e => e.name)} dark={dark} colorBar={cfg.color} />);
     return (
       <SemiGaugeChart title={chartTitle} total={c001Entities.length} valueSi={withPub.length}
         labelSi="Con publicaciones" labelNo="Sin publicaciones"
@@ -798,13 +695,13 @@ export function DomainGaugeChart({ domain, dash, dark }) {
     const ind = indicators.find(i => i.code === "I-002");
     let totalPub = 0;
     if (ind) c001Entities.forEach(e => { const c = e.cells[`${domain}_${ind.row}`]; if (c && !c.na && !c.isBool) totalPub += c.real ?? 0; });
-    const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short;
-    const inlineContent = (<MiniBarChart code="I-002" domain="IMPACTO" entities={entities} indicators={indicators} c001Entities={c001Entities} dark={dark} colorBar="#da7517" unit="Publicaciones científicas" />);
+    // Renombrado: "Publicaciones Divulgativas"
+    const inlineContent = (<MiniBarChart code="I-002" domain="IMPACTO" entities={entities} indicators={indicators} c001Entities={c001Entities} dark={dark} colorBar="#da7517" unit="Publicaciones divulgativas" />);
     return (
-      <SemiGaugeChart title={chartTitle} total={c001Entities.length} valueSi={withPub.length}
+      <SemiGaugeChart title="Publicaciones Divulgativas" total={c001Entities.length} valueSi={withPub.length}
         labelSi="Con publicaciones" labelNo="Sin publicaciones"
         c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} totalLabel="Publicaciones" totalValue={totalPub} dark={dark} extraStyle={GAUGE_EXTRA} />
+        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 
@@ -824,7 +721,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       <SemiGaugeChart title="Capacitaciones realizadas" total={c001Entities.length} valueSi={valueSi}
         labelSi="Con capacitaciones" labelNo="Sin capacitaciones"
         c1={cfg.color} c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} totalLabel="Capacitaciones" totalValue={totalCap} dark={dark} extraStyle={GAUGE_EXTRA} />
+        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
     );
   }
 

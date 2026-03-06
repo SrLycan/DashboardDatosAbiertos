@@ -402,7 +402,7 @@ export function AnticorrupcionCard({ ckan, dark }) {
             ? <div style={{ width: 44, height: 24, borderRadius: 4, background: dark ? "#1E3048" : "#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
             : <span>{acCount != null ? acCount.toLocaleString("es-EC") : "—"}</span>}
         </div>
-        <div style={{ fontSize: 10, fontWeight: 600, color: lbl }}>Datos publicados</div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: lbl }}>Datos Publicados</div>
       </div>
 
       {/* SVG izquierda + publicaciones derecha — idéntico a EnvDataCard */}
