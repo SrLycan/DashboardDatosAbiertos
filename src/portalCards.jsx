@@ -48,80 +48,6 @@ export function useCKANData() {
   return state;
 }
 
-/* ─── Mapa de siglas/slugs → nombre completo de institución ─────────────── */
-const ORG_NAMES = {
-  // Siglas comunes
-  "ieps":       "Instituto de Economía Popular y Solidaria",
-  "mies":       "Ministerio de Inclusión Económica y Social",
-  "mineduc":    "Ministerio de Educación",
-  "msp":        "Ministerio de Salud Pública",
-  "mrl":        "Ministerio de Relaciones Laborales",
-  "mtop":       "Ministerio de Transporte y Obras Públicas",
-  "mae":        "Ministerio del Ambiente",
-  "magap":      "Ministerio de Agricultura",
-  "mcpe":       "Ministerio Coordinador de la Política Económica",
-  "mipro":      "Ministerio de Industrias y Productividad",
-  "mrnnr":      "Ministerio de Recursos Naturales No Renovables",
-  "senplades":  "Secretaría Nacional de Planificación",
-  "senagua":    "Secretaría del Agua",
-  "sercop":     "Servicio Nacional de Contratación Pública",
-  "senae":      "Servicio Nacional de Aduana del Ecuador",
-  "sri":        "Servicio de Rentas Internas",
-  "iess":       "Instituto Ecuatoriano de Seguridad Social",
-  "issfa":      "Instituto de Seguridad Social de las FF.AA.",
-  "isspol":     "Instituto de Seguridad Social de la Policía",
-  "bce":        "Banco Central del Ecuador",
-  "bde":        "Banco del Estado",
-  "cfe":        "Corporación Financiera Nacional",
-  "cfn":        "Corporación Financiera Nacional",
-  "bnf":        "BanEcuador",
-  "inec":       "Instituto Nacional de Estadística y Censos",
-  "inen":       "Instituto Nacional de Normalización",
-  "iniap":      "Instituto Nacional de Investigaciones Agropecuarias",
-  "inspi":      "Instituto Nacional de Salud Pública e Investigación",
-  "inamhi":     "Instituto de Meteorología e Hidrología",
-  "ige":        "Instituto Geográfico Militar",
-  "igm":        "Instituto Geográfico Militar",
-  "arcotel":    "Agencia de Regulación y Control de Telecomunicaciones",
-  "arcom":      "Agencia de Regulación y Control Minero",
-  "arch":       "Agencia de Regulación y Control Hidrocarburífero",
-  "arcsa":      "Agencia de Regulación, Control y Vigilancia Sanitaria",
-  "arca":       "Agencia de Regulación y Control del Agua",
-  "cnelep":     "Corporación Nacional de Electricidad",
-  "celec":      "Corporación Eléctrica del Ecuador",
-  "ep-petroecuador": "EP Petroecuador",
-  "petroecuador": "EP Petroecuador",
-  "ep-petroamazonas": "EP Petroamazonas",
-  "acess":      "Agencia de Aseguramiento de la Calidad de los Servicios de Salud",
-  "acess-ec":   "Agencia de Aseguramiento de la Calidad de los Servicios de Salud",
-  "ministerio-del-ambiente-ag": "Ministerio del Ambiente y Agua",
-  "ministerio-del-ambiente":    "Ministerio del Ambiente y Agua",
-  "empresa-publica-del-agua":   "Empresa Pública del Agua",
-  "secretaria-del-agua":        "Secretaría del Agua",
-  "municipio-de-quito":         "Municipio Metropolitano de Quito",
-  "gad-pichincha":              "GAD Provincial de Pichincha",
-  "prefectura-pichincha":       "Prefectura de Pichincha",
-};
-
-/**
- * Convierte un slug/sigla de org en nombre legible.
- * Si ya es un nombre largo lo deja tal cual.
- */
-export function expandOrg(raw) {
-  if (!raw || raw === "—") return raw;
-  const key = raw.toLowerCase().trim();
-  // Buscar match exacto
-  if (ORG_NAMES[key]) return ORG_NAMES[key];
-  // Buscar match parcial (el slug contiene la clave)
-  for (const [k, v] of Object.entries(ORG_NAMES)) {
-    if (key.includes(k) || k.includes(key)) return v;
-  }
-  // Si parece slug (solo minúsculas, guiones, sin espacios, <25 chars) → capitalizar palabras
-  if (/^[a-z0-9\-\_]+$/.test(key) && key.length < 25) {
-    return key.split(/[\-\_]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-  }
-  return raw;
-}
 
 export function Skel({ w = "100%", h = 10, dark }) {
   return (
@@ -395,7 +321,6 @@ export function AnticorrupcionCard({ ckan, dark }) {
 
   return (
     <PortalCard dark={dark} title="Datos Anticorrupción" href="https://datosabiertos.presidencia.gob.ec/group/anticorrupcion">
-      {/* Stat arriba — igual que BigStat en EnvDataCard */}
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 28, fontWeight: 900, color, lineHeight: 1 }}>
           {acLoading
@@ -405,7 +330,6 @@ export function AnticorrupcionCard({ ckan, dark }) {
         <div style={{ fontSize: 13, fontWeight: 600, color: lbl }}>Datos Publicados</div>
       </div>
 
-      {/* SVG izquierda + publicaciones derecha — idéntico a EnvDataCard */}
       <div style={{ display: "flex", gap: 8, alignItems: "stretch", flex: 1, marginTop: 4 }}>
         <div style={{ width: 95, flexShrink: 0 }}>
           <AnticorrupcionScene dark={dark} />
@@ -424,7 +348,7 @@ export function AnticorrupcionCard({ ckan, dark }) {
               onMouseLeave={e => e.currentTarget.style.background = rowBg}>
               <div style={{ fontSize: 9, fontWeight: 700, color: dark ? "#C0D8F0" : "#1A2438", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.title}>{d.title}</div>
               <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                <span style={{ fontSize: 8, color: lbl, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{expandOrg(d.org)}</span>
+                <span style={{ fontSize: 8, color: lbl, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }} title={d.org}>{d.org}</span>
                 <span style={{ fontSize: 7, color: dark ? "#4A6A80" : "#8AAAB8", flexShrink: 0 }}>{d.modified}</span>
               </div>
             </a>
@@ -525,7 +449,7 @@ export function CKANOrgsCard({ ckan, dark }) {
       {!loading && !error && orgs.map((o, i) => {
         const isH  = hov === o.name;
         const barC = BAR_COLORS_MAIN[i % BAR_COLORS_MAIN.length];
-        const displayName = o.name.length > 20 ? o.name.slice(0,20)+"…" : o.name;
+        const displayName = o.name.length > 32 ? o.name.slice(0,32)+"…" : o.name;
         return (
           <div key={o.name} style={{ display:"flex", alignItems:"center", gap:5 }}
             onMouseEnter={() => setHov(o.name)} onMouseLeave={() => setHov(null)} title={o.name}>
@@ -574,7 +498,7 @@ export function CKANRecentCard({ ckan, dark }) {
           onMouseLeave={e => e.currentTarget.style.background = rowBg}>
           <div style={{ fontSize:11, fontWeight:700, color:dark?"#C0D8F0":"#1A2438", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", lineHeight:1.3 }} title={d.title}>{d.title}</div>
           <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-            <span style={{ fontSize:10, fontWeight:500, color:lblClr, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1 }}>{expandOrg(d.org)}</span>
+            <span style={{ fontSize:10, fontWeight:500, color:lblClr, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1 }}>{d.org}</span>
             <span style={{ fontSize:9, fontWeight:500, color:dark?"#4A6A80":"#8AAAB8", flexShrink:0 }}>{d.modified}</span>
             {d.format && d.format!=="—" && <span style={{ fontSize:9, fontWeight:700, color:"#3B8FA8", background:dark?"#0D2030":"#E0F2F8", borderRadius:4, padding:"1px 5px", flexShrink:0 }}>{d.format}</span>}
           </div>

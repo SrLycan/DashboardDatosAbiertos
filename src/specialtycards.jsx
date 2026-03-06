@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { PORTAL_URL, PORTAL_SECTION_LINKS } from "./constants";
 import {
-  SpecialtyCard, Skel, expandOrg,
+  SpecialtyCard, Skel,
   AnticorrupcionCard, CKANGroupsCard, CKANOrgsCard, CKANRecentCard,
 } from "./portalCards";
 
@@ -115,11 +115,9 @@ function StatsScene({ dark }) {
       </defs>
       <g clipPath="url(#statsClip2)">
         <rect width="90" height="60" fill="url(#statsbg2)"/>
-        {/* Grid lines */}
         {[15, 30, 45].map((y, i) => (
           <line key={i} x1="4" y1={y} x2="86" y2={y} stroke={grid} strokeWidth="0.5" opacity="0.6"/>
         ))}
-        {/* Bars */}
         {bars.map((b, i) => (
           <rect key={i} x={b.x} y={54 - b.h} width="8" height={b.h} rx="1.5" fill={b.color} opacity="0.8">
             <animate attributeName="height" values={`0;${b.h};${b.h}`} dur="0.7s" begin={b.delay} fill="freeze"/>
@@ -127,17 +125,14 @@ function StatsScene({ dark }) {
             <animate attributeName="opacity" values="0.8;1;0.8" dur="2.5s" begin={b.delay} repeatCount="indefinite"/>
           </rect>
         ))}
-        {/* Line overlay */}
         <polyline points="12,38 24,28 36,33 48,18 60,24 72,14" fill="none" stroke={c1} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.9">
           <animate attributeName="stroke-dasharray" values="0,150;150,0" dur="1.2s" fill="freeze"/>
         </polyline>
-        {/* Dots */}
         {[[12,38],[48,18],[72,14]].map(([x,y],i)=>(
           <circle key={i} cx={x} cy={y} r="1.8" fill={c1} opacity="0.95">
             <animate attributeName="r" values="1.8;2.5;1.8" dur="2s" begin={`${i*0.4}s`} repeatCount="indefinite"/>
           </circle>
         ))}
-        {/* Mini donut — top right */}
         <g transform="translate(79,10)">
           <circle cx="0" cy="0" r="7" fill="none" stroke={c2} strokeWidth="4" strokeDasharray="13 30" opacity="0.9">
             <animateTransform attributeName="transform" type="rotate" values="0;360" dur="12s" repeatCount="indefinite"/>
@@ -146,14 +141,13 @@ function StatsScene({ dark }) {
           <circle cx="0" cy="0" r="7" fill="none" stroke={c1} strokeWidth="4" strokeDasharray="8 30" strokeDashoffset="-22" opacity="0.9"/>
           <circle cx="0" cy="0" r="3.5" fill={bg}/>
         </g>
-        {/* Axis */}
         <line x1="4" y1="54" x2="86" y2="54" stroke={lbl} strokeWidth="0.7"/>
       </g>
     </svg>
   );
 }
 
-/* ─── CKANSiteStatsCard (ahora en specialtyCards) ────────────────────────── */
+/* ─── CKANSiteStatsCard ───────────────────────────────────────────────────── */
 export function CKANSiteStatsCard({ ckan, dark }) {
   const { loading, error, data } = ckan;
   const lbl = dark ? "#A0C0D8" : "#445566";
@@ -164,37 +158,63 @@ export function CKANSiteStatsCard({ ckan, dark }) {
   ];
   return (
     <SpecialtyCard dark={dark} color="#f0850b" title="Estadísticas del Portal" href={PORTAL_SECTION_LINKS.stats}>
-      {/* SVG izquierda + métricas derecha */}
       <div style={{ display: "flex", gap: 12, alignItems: "stretch", flex: 1 }}>
-        {/* SVG — mismo alto que el bloque de métricas */}
         <div style={{ width: 145, flexShrink: 0, display: "flex" }}>
           <StatsScene dark={dark} />
         </div>
-        {/* Columna derecha: métricas + fecha */}
+        {/* Columna derecha: métricas con hover glow */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
           {stats.map(s => (
-            <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ width: 3, height: 36, borderRadius: 2, background: s.color, flexShrink: 0 }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 22, fontWeight: 900, color: s.color, lineHeight: 1 }}>
-                  {loading
-                    ? <div style={{ width: 52, height: 20, borderRadius: 3, background: dark ? "#1E3048" : "#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
-                    : error ? <span style={{ fontSize: 16 }}>—</span>
-                    : <span>{s.value?.toLocaleString("es-EC") ?? "—"}</span>}
-                </div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: lbl, marginTop: 2 }}>{s.label}</div>
-              </div>
-              <s.Icon color={s.color} size={22} />
-            </div>
+            <StatRow key={s.label} s={s} loading={loading} error={error} dark={dark} lbl={lbl} />
           ))}
         </div>
       </div>
       {!loading && !error && data?.total && (
         <div style={{ fontSize: 10, fontWeight: 500, color: dark ? "#4A6A80" : "#7A9AB8", paddingTop: 6, borderTop: `1px solid ${dark ? "#1E3048" : "#D8E8F4"}` }}>
           Actualizado: {new Date().toLocaleDateString("es-EC")}
-          </div>
-          )}
+        </div>
+      )}
     </SpecialtyCard>
+  );
+}
+
+/* ─── StatRow — fila individual con hover glow ────────────────────────────── */
+function StatRow({ s, loading, error, dark, lbl }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      style={{
+        display: "flex", alignItems: "center", gap: 8,
+        padding: "5px 7px", borderRadius: 8,
+        background: hov
+          ? dark
+            ? `linear-gradient(90deg, ${s.color}18 0%, ${s.color}08 100%)`
+            : `linear-gradient(90deg, ${s.color}14 0%, ${s.color}05 100%)`
+          : "transparent",
+        border: `1px solid ${hov ? s.color + "44" : "transparent"}`,
+        transition: "background 0.2s, border-color 0.2s",
+        cursor: "default",
+      }}
+    >
+      <div style={{ width: 3, height: 36, borderRadius: 2, background: hov ? s.color : s.color + "88", flexShrink: 0, transition: "background 0.2s" }} />
+      <div style={{ flex: 1 }}>
+        <div style={{
+          fontFamily: "'JetBrains Mono',monospace", fontSize: 22, fontWeight: 900,
+          color: hov ? s.color : s.color + "CC",
+          lineHeight: 1, transition: "color 0.2s",
+          textShadow: hov ? `0 0 18px ${s.color}55` : "none",
+        }}>
+          {loading
+            ? <div style={{ width: 52, height: 20, borderRadius: 3, background: dark ? "#1E3048" : "#D8E8F4", animation: "ckPulse 1.4s infinite" }} />
+            : error ? <span style={{ fontSize: 16 }}>—</span>
+            : <span>{s.value?.toLocaleString("es-EC") ?? "—"}</span>}
+        </div>
+        <div style={{ fontSize: 14, fontWeight: hov ? 700 : 600, color: hov ? (dark ? "#C0D8F0" : "#1A2438") : lbl, marginTop: 2, transition: "color 0.2s, font-weight 0.1s" }}>{s.label}</div>
+      </div>
+      <s.Icon color={hov ? s.color : s.color + "99"} size={22} />
+    </div>
   );
 }
 
@@ -411,7 +431,7 @@ export function EnvDataCard({ ckan, dark }) {
               onMouseLeave={e => e.currentTarget.style.background = rowBg}>
               <div style={{ fontSize:10, fontWeight:700, color:dark?"#C0D8F0":"#1A2438", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={d.title}>{d.title}</div>
               <div style={{ display:"flex", gap:5, alignItems:"center" }}>
-                <span style={{ fontSize:9, color:lbl, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1 }}>{expandOrg(d.org)}</span>
+                <span style={{ fontSize:9, color:lbl, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1 }}>{d.org}</span>
                 <span style={{ fontSize:8, color:dark?"#4A6A80":"#8AAAB8", flexShrink:0 }}>{d.modified}</span>
               </div>
             </a>
@@ -435,7 +455,6 @@ export function PortalSection({ dark, ckan }) {
   const shd = dark ? "0 2px 16px rgba(0,0,0,.3)" : "0 2px 16px rgba(59,108,183,.08)";
   return (
     <div style={{ background:bg, borderRadius:16, boxShadow:shd, padding:"20px 24px", border:`1px solid ${bdr}`, display:"flex", flexDirection:"column", gap:20 }}>
-      {/* ── Fila superior (specialtyCards): Estadísticas | Geo | Ambiental ── */}
       <div>
         <div style={{ fontSize:13, color:dark?"#ffffff":"#413e3e", fontWeight:700, textTransform:"uppercase", letterSpacing:.8, marginBottom:12 }}>
           Datos Globales
@@ -447,7 +466,6 @@ export function PortalSection({ dark, ckan }) {
         </div>
       </div>
       <div style={{ height:1, background:bdr, opacity:0.6 }}/>
-      {/* ── Fila inferior (portalCards): Anticorrupción | Grupos | Instituciones | Recientes ── */}
       <div>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:12 }}>
           <AnticorrupcionCard ckan={ckan} dark={dark}/>

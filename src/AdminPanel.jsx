@@ -612,7 +612,7 @@ function UploadSection({ token, onSuccess }) {
               <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Nombre del archivo descargable</label>
               <input value={downloadName} onChange={e => setDownloadName(e.target.value)} placeholder="Reporte_Indicadores" style={C.input} />
               <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>
-                Los usuarios verán: <strong style={{ fontFamily: "'JetBrains Mono',monospace", color: "#1A2438" }}>{safeFilename}_CALCULADO.xlsx</strong>
+                Los usuarios verán: <strong style={{ fontFamily: "'JetBrains Mono',monospace", color: "#1A2438" }}>{safeFilename}.xlsx</strong>
               </div>
             </div>
             <div>
