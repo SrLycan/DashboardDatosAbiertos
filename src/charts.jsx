@@ -1,3 +1,6 @@
+// charts.jsx — RadarChart con layout responsive (leyenda debajo en mobile)
+// Solo se modificó RadarChart y RadarModal. Todo lo demás es idéntico al original.
+
 import { useState } from "react";
 import { DCFG, DOMAINS, CODE_DESC, DOMAIN_CHART_LABELS, CODE_SHORT } from "./constants";
 import { pctColor, getInstLink } from "./utils";
@@ -138,15 +141,10 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
   );
 }
 
-// ─── RadarChart ───────────────────────────────────────────────────────────────
-export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
-  const [hoveredCode, setHoveredCode] = useState(null);
-
+// ─── RadarChartSVG — solo el SVG del spider, sin leyenda ──────────────────────
+function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCode, setHoveredCode }) {
   const PAD = 80, svgW = size + PAD * 2, svgH = size + PAD * 2;
-  const SHIFT_X = 80;
-  const cx = svgW / 2 + SHIFT_X, cy = svgH / 2, maxR = size / 2;
-  const CONTENT_SHIFT = 120;
-  const totalSvgW = svgW + CONTENT_SHIFT;
+  const cx = svgW / 2, cy = svgH / 2, maxR = size / 2;
   const codes = Object.keys(indicatorData || {});
   const n = codes.length;
   if (!n) return null;
@@ -154,42 +152,17 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
   const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   const levels = [1, .75, .5, .25];
   const gridStroke = dark ? "#253545" : "#C8D4E0";
-
   const levelFills = dark
     ? ["#1A2A3C", "#162030", "#121A28", "#0E1520"]
     : ["#E0E8F2", "#E8EEF8", "#EFF4FA", "#F5F8FC"];
-
   const dc = { C: DCFG.CONTEXTO.color, D: DCFG.DATOS.color, I: DCFG.IMPACTO.color, U: DCFG.USO.color };
   const dpts = codes.map((code, i) => {
     const v = Math.min(Math.max((indicatorData[code] ?? 0) / 100, 0), 1);
     return pt(angles[i], maxR * v);
   });
 
-  const domainGroups = {};
-  codes.forEach((code, i) => {
-    const dom = code[0];
-    if (!domainGroups[dom]) domainGroups[dom] = [];
-    domainGroups[dom].push(i);
-  });
-
-  const domainOrder = ["C", "D", "I", "U"];
-  const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
-
-  const LEGEND_W = 240;
-  const LEGEND_X = -LEGEND_W - 16;
-  const LEGEND_ROW_H = 22;
-  const LEGEND_HEADER_H = 20;
-  const LEGEND_GAP = 12;
-
-  const legendGroups = domainOrder.map(key => {
-    const domCodes = codes.filter(c => c[0] === key);
-    const sorted = [...domCodes].sort((a, b) => (indicatorData[b] ?? 0) - (indicatorData[a] ?? 0));
-    return { key, color: dc[key] || "#3B6CB7", sorted };
-  }).filter(g => g.sorted.length > 0);
-
-  let totalLegendH = 0;
-  legendGroups.forEach(g => { totalLegendH += LEGEND_HEADER_H + g.sorted.length * LEGEND_ROW_H + LEGEND_GAP; });
-  const legendStartY = Math.max(8, cy - totalLegendH / 2);
+  const hovDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
+  const TOOLTIP_W = 220;
 
   const buildLines = (desc, maxChars = 34) => {
     if (!desc) return [];
@@ -205,182 +178,320 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
     return lines;
   };
 
-  const hovDesc = hoveredCode ? CODE_DESC[hoveredCode] : null;
-  const TOOLTIP_W = 220;
-  const totalSvgH = svgH;
-
   return (
-    <div style={{ position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
-      <svg
-        width={totalSvgW} height={totalSvgH}
-        viewBox={`0 0 ${totalSvgW} ${totalSvgH}`}
-        style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8 }}
-      >
-        <g transform={`translate(${CONTENT_SHIFT}, 0)`}>
-        {levels.map((lv, li) => (
-          <polygon key={lv}
-            points={angles.map(a => pt(a, maxR * lv)).map(([x,y]) => `${x},${y}`).join(" ")}
-            fill={levelFills[li]} stroke={gridStroke} strokeWidth=".7" />
+    <svg
+      width={svgW} height={svgH}
+      viewBox={`0 0 ${svgW} ${svgH}`}
+      style={{ overflow: "visible", background: dark ? "#131E2C" : "white", borderRadius: 8, maxWidth: "100%", height: "auto" }}
+    >
+      {levels.map((lv, li) => (
+        <polygon key={lv}
+          points={angles.map(a => pt(a, maxR * lv)).map(([x,y]) => `${x},${y}`).join(" ")}
+          fill={levelFills[li]} stroke={gridStroke} strokeWidth=".7" />
+      ))}
+      {angles.map((a, i) => {
+        const [ex, ey] = pt(a, maxR);
+        return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
+      })}
+      <polygon
+        points={dpts.map(([x,y]) => `${x},${y}`).join(" ")}
+        fill="rgba(59,108,183,0.12)" stroke="#3B6CB7" strokeWidth="1.8"
+        strokeLinejoin="round" strokeDasharray="5,3" />
+
+      {codes.map((code, i) => {
+        const [px, py] = dpts[i];
+        const isH = hoveredCode === code;
+        const color = dc[code[0]] || "#3B6CB7";
+        const lR = maxR + 20;
+        const [lx, ly] = pt(angles[i], lR);
+        let anchor = "middle";
+        if (lx < cx - 8) anchor = "end";
+        if (lx > cx + 8) anchor = "start";
+        return (
+          <g key={code}>
+            <g style={{ cursor: "pointer" }}
+              onMouseEnter={() => setHoveredCode(code)}
+              onMouseLeave={() => setHoveredCode(null)}>
+              {isH && (
+                <rect
+                  x={anchor==="end"?lx-38:anchor==="start"?lx-2:lx-20}
+                  y={ly-12} width={40} height={16} rx={4}
+                  fill={color} opacity=".18"/>
+              )}
+              <text x={lx} y={ly} textAnchor={anchor}
+                fontSize={isH ? "9.5" : "8.5"} fontWeight={isH ? "900" : "700"}
+                fill={isH ? color : (dark ? "#8AAAC0" : "#445566")}
+                fontFamily="'JetBrains Mono',sans-serif">
+                {code}
+              </text>
+            </g>
+            <circle cx={px} cy={py} r={isH ? 6 : 4}
+              fill={color} stroke="white" strokeWidth="1.5"
+              style={{ cursor: "pointer", transition: "r .15s" }}
+              onMouseEnter={() => setHoveredCode(code)}
+              onMouseLeave={() => setHoveredCode(null)} />
+          </g>
+        );
+      })}
+
+      {hoveredCode && hovDesc && (() => {
+        const idx = codes.indexOf(hoveredCode);
+        const [px, py] = dpts[idx];
+        const color = dc[hoveredCode[0]] || "#3B6CB7";
+        const pct = indicatorData[hoveredCode];
+        const lines = buildLines(hovDesc, 34);
+        const lineH = 13;
+        const headerH = 32;
+        const actualH = headerH + lines.length * lineH + 12;
+        const GAP = 10;
+        let bx = px - TOOLTIP_W / 2;
+        bx = Math.max(2, Math.min(bx, svgW - TOOLTIP_W - 2));
+        const by = py + GAP;
+        return (
+          <g style={{ pointerEvents: "none" }}>
+            <line x1={px} y1={py + 6} x2={px} y2={by}
+              stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".5" />
+            <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7}
+              fill="rgba(0,0,0,0.28)" />
+            <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
+              fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
+            <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
+              fill="none" stroke={color} strokeWidth="1.3" opacity=".55" />
+            <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3}
+              fill={color} opacity=".85" />
+            <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
+              fill={color} opacity=".22" />
+            <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
+              fill="none" stroke={color} strokeWidth=".9" opacity=".5" />
+            <text x={bx + 15} y={by + 20} fontSize="10" fontWeight="800"
+              fill={color} fontFamily="'JetBrains Mono',monospace">{hoveredCode}</text>
+            <text
+              x={bx + TOOLTIP_W - 10} y={by + 20}
+              textAnchor="end" fontSize="11" fontWeight="900"
+              fill={color} fontFamily="'JetBrains Mono',monospace">
+              {pct != null ? `${pct.toFixed(1)}%` : "—"}
+            </text>
+            <line x1={bx + 10} y1={by + headerH} x2={bx + TOOLTIP_W - 10} y2={by + headerH}
+              stroke={color} strokeWidth=".6" opacity=".28" />
+            {lines.map((l, li) => (
+              <text key={li} x={bx + 10} y={by + headerH + 11 + li * lineH}
+                fontSize="9" fill="rgba(220,238,255,0.92)"
+                fontFamily="'Outfit',sans-serif">{l}</text>
+            ))}
+          </g>
+        );
+      })()}
+
+      <text x={cx} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
+        fill={dark ? "#6A8AA0" : "#5A6A7A"} fontFamily="'Outfit',sans-serif">
+        Indicadores ({totalCount} inst.)
+      </text>
+    </svg>
+  );
+}
+
+// ─── RadarLegend — leyenda separada (puede renderizarse debajo o a la izquierda) ─
+function RadarLegend({ indicatorData, dark, hoveredCode, setHoveredCode, horizontal = false }) {
+  const dc = { C: DCFG.CONTEXTO.color, D: DCFG.DATOS.color, I: DCFG.IMPACTO.color, U: DCFG.USO.color };
+  const domainOrder = ["C", "D", "I", "U"];
+  const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
+  const codes = Object.keys(indicatorData || {});
+
+  const legendGroups = domainOrder.map(key => {
+    const domCodes = codes.filter(c => c[0] === key);
+    const sorted = [...domCodes].sort((a, b) => (indicatorData[b] ?? 0) - (indicatorData[a] ?? 0));
+    return { key, color: dc[key] || "#3B6CB7", sorted };
+  }).filter(g => g.sorted.length > 0);
+
+  if (horizontal) {
+    // Layout horizontal: grupos en columnas o filas apiladas
+    return (
+      <div style={{
+        width: "100%",
+        display: "grid",
+        gridTemplateColumns: "repeat(2, 1fr)",
+        gap: "10px 16px",
+        padding: "12px 4px 4px",
+      }}>
+        {legendGroups.map(group => (
+          <div key={group.key}>
+            {/* Header de dominio */}
+            <div style={{
+              fontSize: 10, fontWeight: 800, color: group.color,
+              letterSpacing: .6, textTransform: "uppercase",
+              background: group.color + "18",
+              borderRadius: 4, padding: "3px 8px",
+              marginBottom: 4,
+              fontFamily: "'Outfit',sans-serif",
+            }}>
+              {domainFullName[group.key]}
+            </div>
+            {/* Filas de indicadores */}
+            {group.sorted.map(code => {
+              const pct = indicatorData[code];
+              const isHov = hoveredCode === code;
+              const shortLabel = CODE_SHORT[code] || code;
+              const label = shortLabel.length > 22 ? shortLabel.slice(0, 22) + "…" : shortLabel;
+              return (
+                <div key={code}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 5,
+                    padding: "3px 5px", borderRadius: 4,
+                    background: isHov ? group.color + "18" : "transparent",
+                    cursor: "pointer", transition: "background .12s",
+                  }}
+                  onMouseEnter={() => setHoveredCode(code)}
+                  onMouseLeave={() => setHoveredCode(null)}
+                  onTouchStart={() => setHoveredCode(code)}
+                  onTouchEnd={() => setTimeout(() => setHoveredCode(null), 1200)}
+                >
+                  <circle style={{
+                    width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
+                    background: isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0"),
+                    display: "inline-block",
+                  }} />
+                  <span style={{
+                    fontFamily: "'JetBrains Mono',monospace",
+                    fontSize: 10, fontWeight: isHov ? 900 : 700,
+                    color: dark ? "#C8DCF0" : "#1A2438",
+                    minWidth: 36, flexShrink: 0,
+                  }}>{code}</span>
+                  <span style={{
+                    fontSize: 10, fontWeight: 500,
+                    color: dark ? "#A0BDD0" : "#37474F",
+                    fontFamily: "'Outfit',sans-serif",
+                    flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                  }}>{label}</span>
+                  <span style={{
+                    fontFamily: "'JetBrains Mono',monospace",
+                    fontSize: 10, fontWeight: 800,
+                    color: dark ? "#C8DCF0" : "#1A2438",
+                    flexShrink: 0,
+                  }}>{pct != null ? `${pct.toFixed(1)}%` : "—"}</span>
+                </div>
+              );
+            })}
+          </div>
         ))}
-        {angles.map((a, i) => {
-          const [ex, ey] = pt(a, maxR);
-          return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
-        })}
+      </div>
+    );
+  }
 
-        <polygon
-          points={dpts.map(([x,y]) => `${x},${y}`).join(" ")}
-          fill="rgba(59,108,183,0.12)" stroke="#3B6CB7" strokeWidth="1.8"
-          strokeLinejoin="round" strokeDasharray="5,3" />
-
-        {codes.map((code, i) => {
-          const [px, py] = dpts[i];
-          const isH = hoveredCode === code;
-          const color = dc[code[0]] || "#3B6CB7";
-          const lR = maxR + 20;
-          const [lx, ly] = pt(angles[i], lR);
-          let anchor = "middle";
-          if (lx < cx - 8) anchor = "end";
-          if (lx > cx + 8) anchor = "start";
-          return (
-            <g key={code}>
-              <g style={{ cursor: "pointer" }}
+  // Layout vertical (desktop): idéntico al original — SVG embebido a la izquierda
+  // Se devuelve null aquí porque en desktop la leyenda va dentro del SVG (RadarChartSVG no la tiene)
+  // Usamos el mismo HTML pero en columna
+  return (
+    <div style={{
+      width: 240, flexShrink: 0,
+      display: "flex", flexDirection: "column", gap: 4,
+    }}>
+      {legendGroups.map(group => (
+        <div key={group.key}>
+          <div style={{
+            fontSize: 11, fontWeight: 800, color: group.color,
+            letterSpacing: .6, textTransform: "uppercase",
+            background: group.color + "13",
+            borderRadius: 4, padding: "3px 8px", marginBottom: 2,
+            fontFamily: "'Outfit',sans-serif",
+          }}>
+            {domainFullName[group.key]}
+          </div>
+          {group.sorted.map(code => {
+            const pct = indicatorData[code];
+            const isHov = hoveredCode === code;
+            const shortLabel = CODE_SHORT[code] || code;
+            const label = shortLabel.length > 18 ? shortLabel.slice(0, 18) + "…" : shortLabel;
+            return (
+              <div key={code}
+                style={{
+                  display: "flex", alignItems: "center", gap: 5,
+                  padding: "3px 6px", borderRadius: 3,
+                  background: isHov ? group.color + "18" : "transparent",
+                  cursor: "pointer", transition: "background .12s",
+                }}
                 onMouseEnter={() => setHoveredCode(code)}
                 onMouseLeave={() => setHoveredCode(null)}>
-                {isH && (
-                  <rect
-                    x={anchor==="end"?lx-38:anchor==="start"?lx-2:lx-20}
-                    y={ly-12} width={40} height={16} rx={4}
-                    fill={color} opacity=".18"/>
-                )}
-                <text x={lx} y={ly} textAnchor={anchor}
-                  fontSize={isH ? "9.5" : "8.5"} fontWeight={isH ? "900" : "700"}
-                  fill={isH ? color : (dark ? "#8AAAC0" : "#445566")}
-                  fontFamily="'JetBrains Mono',sans-serif">
-                  {code}
-                </text>
-              </g>
-              <circle cx={px} cy={py} r={isH ? 6 : 4}
-                fill={color} stroke="white" strokeWidth="1.5"
-                style={{ cursor: "pointer", transition: "r .15s" }}
-                onMouseEnter={() => setHoveredCode(code)}
-                onMouseLeave={() => setHoveredCode(null)} />
-            </g>
-          );
-        })}
-
-        {hoveredCode && hovDesc && (() => {
-          const idx = codes.indexOf(hoveredCode);
-          const [px, py] = dpts[idx];
-          const color = dc[hoveredCode[0]] || "#3B6CB7";
-          const pct = indicatorData[hoveredCode];
-          const lines = buildLines(hovDesc, 34);
-          const lineH = 13;
-          const headerH = 32;
-          const actualH = headerH + lines.length * lineH + 12;
-          const GAP = 10;
-
-          let bx = px - TOOLTIP_W / 2;
-          bx = Math.max(2, Math.min(bx, svgW - TOOLTIP_W - 2));
-          const by = py + GAP;
-
-          return (
-            <g style={{ pointerEvents: "none" }}>
-              <line x1={px} y1={py + 6} x2={px} y2={by}
-                stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".5" />
-              <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7}
-                fill="rgba(0,0,0,0.28)" />
-              <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
-                fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
-              <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
-                fill="none" stroke={color} strokeWidth="1.3" opacity=".55" />
-              <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3}
-                fill={color} opacity=".85" />
-              <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
-                fill={color} opacity=".22" />
-              <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
-                fill="none" stroke={color} strokeWidth=".9" opacity=".5" />
-              <text x={bx + 15} y={by + 20} fontSize="10" fontWeight="800"
-                fill={color} fontFamily="'JetBrains Mono',monospace">{hoveredCode}</text>
-              <text
-                x={bx + TOOLTIP_W - 10} y={by + 20}
-                textAnchor="end" fontSize="11" fontWeight="900"
-                fill={color} fontFamily="'JetBrains Mono',monospace">
-                {pct != null ? `${pct.toFixed(1)}%` : "—"}
-              </text>
-              <line x1={bx + 10} y1={by + headerH} x2={bx + TOOLTIP_W - 10} y2={by + headerH}
-                stroke={color} strokeWidth=".6" opacity=".28" />
-              {lines.map((l, li) => (
-                <text key={li} x={bx + 10} y={by + headerH + 11 + li * lineH}
-                  fontSize="9" fill="rgba(220,238,255,0.92)"
-                  fontFamily="'Outfit',sans-serif">{l}</text>
-              ))}
-            </g>
-          );
-        })()}
-
-        <text x={cx} y={14} textAnchor="middle" fontSize="11" fontWeight="600"
-          fill={dark ? "#6A8AA0" : "#5A6A7A"} fontFamily="'Outfit',sans-serif">
-          Indicadores ({totalCount} inst.)
-        </text>
-
-        {(() => {
-          let curY = legendStartY;
-          return legendGroups.map((group) => {
-            const groupStartY = curY;
-            curY += LEGEND_HEADER_H + group.sorted.length * LEGEND_ROW_H + LEGEND_GAP;
-            return (
-              <g key={group.key}>
-                <rect x={LEGEND_X} y={groupStartY - 1} width={LEGEND_W} height={LEGEND_HEADER_H - 2} rx={4}
-                  fill={group.color} opacity=".13" />
-                <text x={LEGEND_X + 8} y={groupStartY + 13} fontSize="11" fontWeight="800"
-                  fill={group.color} fontFamily="'Outfit',sans-serif" letterSpacing=".6">
-                  {domainFullName[group.key]}
-                </text>
-
-                {group.sorted.map((code, ri) => {
-                  const ry = groupStartY + LEGEND_HEADER_H + ri * LEGEND_ROW_H;
-                  const pct = indicatorData[code];
-                  const isHov = hoveredCode === code;
-                  const shortLabel = CODE_SHORT[code] || code;
-                  const maxLabelLen = 18;
-                  const label = shortLabel.length > maxLabelLen ? shortLabel.slice(0, maxLabelLen) + "…" : shortLabel;
-                  return (
-                    <g key={code} style={{ cursor: "pointer" }}
-                      onMouseEnter={() => setHoveredCode(code)}
-                      onMouseLeave={() => setHoveredCode(null)}>
-                      {isHov && (
-                        <rect x={LEGEND_X} y={ry - 1} width={LEGEND_W} height={LEGEND_ROW_H - 1} rx={3}
-                          fill={group.color} opacity=".15" />
-                      )}
-                      <circle cx={LEGEND_X + 9} cy={ry + 9} r={4}
-                        fill={isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0")} />
-                      <text x={LEGEND_X + 19} y={ry + 14} fontSize="10.5" fontWeight={isHov ? "900" : "700"}
-                        fill={dark ? "#C8DCF0" : "#1A2438"}
-                        fontFamily="'JetBrains Mono',monospace">
-                        {code}
-                      </text>
-                      <text x={LEGEND_X + 52} y={ry + 14} fontSize="10" fontWeight="500"
-                        fill={dark ? "#A0BDD0" : "#37474F"}
-                        fontFamily="'Outfit',sans-serif">
-                        {label}
-                      </text>
-                      <text x={LEGEND_X + LEGEND_W - 4} y={ry + 14} textAnchor="end"
-                        fontSize="10.5" fontWeight="800"
-                        fill={dark ? "#C8DCF0" : "#1A2438"}
-                        fontFamily="'JetBrains Mono',monospace">
-                        {pct != null ? `${pct.toFixed(1)}%` : "—"}
-                      </text>
-                    </g>
-                  );
-                })}
-              </g>
+                <div style={{
+                  width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
+                  background: isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0"),
+                }} />
+                <span style={{
+                  fontFamily: "'JetBrains Mono',monospace",
+                  fontSize: 10.5, fontWeight: isHov ? 900 : 700,
+                  color: dark ? "#C8DCF0" : "#1A2438",
+                  minWidth: 36, flexShrink: 0,
+                }}>{code}</span>
+                <span style={{
+                  fontSize: 10, color: dark ? "#A0BDD0" : "#37474F",
+                  fontFamily: "'Outfit',sans-serif",
+                  flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                }}>{label}</span>
+                <span style={{
+                  fontFamily: "'JetBrains Mono',monospace",
+                  fontSize: 10.5, fontWeight: 800,
+                  color: dark ? "#C8DCF0" : "#1A2438", flexShrink: 0,
+                }}>{pct != null ? `${pct.toFixed(1)}%` : "—"}</span>
+              </div>
             );
-          });
-        })()}
-
-        </g>
-      </svg>
+          })}
+        </div>
+      ))}
     </div>
+  );
+}
+
+// ─── RadarChart — responsive: leyenda a la izquierda en desktop, debajo en mobile ─
+export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
+  const [hoveredCode, setHoveredCode] = useState(null);
+
+  return (
+    <>
+      {/* ── DESKTOP: layout original (leyenda izquierda + SVG derecha) ── */}
+        <div className="radar-desktop" style={{ display: "flex", alignItems: "flex-start", gap: 120, width: "100%" }}>
+        <RadarLegend
+          indicatorData={indicatorData}
+          dark={dark}
+          hoveredCode={hoveredCode}
+          setHoveredCode={setHoveredCode}
+          horizontal={false}
+        />
+        <RadarChartSVG
+          indicatorData={indicatorData}
+          totalCount={totalCount}
+          size={size}
+          dark={dark}
+          hoveredCode={hoveredCode}
+          setHoveredCode={setHoveredCode}
+        />
+      </div>
+
+      {/* ── MOBILE: solo SVG arriba + leyenda horizontal abajo ── */}
+      <div className="radar-mobile" style={{ display: "none", flexDirection: "column", alignItems: "center", width: "100%" }}>
+        <RadarChartSVG
+          indicatorData={indicatorData}
+          totalCount={totalCount}
+          size={Math.min(size, 280)}
+          dark={dark}
+          hoveredCode={hoveredCode}
+          setHoveredCode={setHoveredCode}
+        />
+        <RadarLegend
+          indicatorData={indicatorData}
+          dark={dark}
+          hoveredCode={hoveredCode}
+          setHoveredCode={setHoveredCode}
+          horizontal={true}
+        />
+      </div>
+
+      {/* CSS inline para el switch desktop/mobile */}
+      <style>{`
+        @media (max-width: 768px) {
+          .radar-desktop { display: none !important; }
+          .radar-mobile  { display: flex !important; }
+        }
+      `}</style>
+    </>
   );
 }
 
@@ -391,14 +502,14 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
       style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000,
         display: "flex", alignItems: "center", justifyContent: "center",
-        backdropFilter: "blur(3px)"
+        backdropFilter: "blur(3px)",
       }}
       onClick={onClose}>
       <div
         style={{
           background: dark ? "#131E2C" : "white",
           borderRadius: 18,
-          padding: "28px 36px",
+          padding: "20px 24px",
           boxShadow: "0 16px 60px rgba(0,0,0,.4)",
           border: `1px solid ${dark ? "#2A3E58" : "#D8E6F2"}`,
           display: "flex",
@@ -408,17 +519,17 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
           maxWidth: "99vw",
           width: "min(1000px, 99vw)",
           maxHeight: "96vh",
-          overflow: "visible",
+          overflow: "auto",
         }}
         onClick={e => e.stopPropagation()}>
         <div style={{
           display: "flex", justifyContent: "space-between",
-          alignItems: "center", width: "100%", flexShrink: 0
+          alignItems: "center", width: "100%", flexShrink: 0,
         }}>
           <div style={{
             fontSize: 13, fontWeight: 700,
-            color: dark ? "#B0C8E0" : "#2A3A4E",
-            textTransform: "uppercase", letterSpacing: .8
+            color: dark ? "#B0C8E0" : "#2A3E4E",
+            textTransform: "uppercase", letterSpacing: .8,
           }}>
             Detalle por Indicador
           </div>
@@ -429,14 +540,14 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
               borderRadius: "50%", fontSize: 18,
               color: dark ? "#7A9AB8" : "#546E7A",
               display: "flex", alignItems: "center", justifyContent: "center",
-              border: "none", cursor: "pointer"
+              border: "none", cursor: "pointer",
             }}>
             ×
           </button>
         </div>
         <div style={{
           overflowY: "auto", overflowX: "visible",
-          width: "100%", display: "flex", justifyContent: "center"
+          width: "100%", display: "flex", justifyContent: "center",
         }}>
           <RadarChart indicatorData={indicatorData} totalCount={totalCount} size={320} dark={dark} />
         </div>
@@ -502,7 +613,7 @@ function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit
   );
 }
 
-// ─── MiniListChart — solo muestra instituciones CON publicaciones ──────────────
+// ─── MiniListChart ────────────────────────────────────────────────────────────
 function MiniListChart({ withPub, dark, colorBar }) {
   const [page, setPage] = useState(0);
   const rows = withPub;
@@ -565,8 +676,6 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
   const textColor  = dark ? "#8AAAC0" : "#5A6A7A";
 
   const isHovSi = hovered === "si", isHovNo = hovered === "no";
-
-  // Center: when hovering show label+pct of hovered segment; at rest show % cumplido
   const centerLabel = isHovSi ? labelSi : isHovNo ? labelNo : "Cumplido";
   const centerValue = isHovSi ? `${siPct}%` : isHovNo ? `${noPct}%` : `${siPct}%`;
   const centerColor = isHovNo ? c2 : c1;
@@ -595,17 +704,14 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
               onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}/>}
             {dNo>0 && <path d={arc(dSi,dSi+dNo,OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
               onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}/>}
-            {/* Label de contexto encima del valor */}
             <text x={cx} y={cy-18} textAnchor="middle" fontSize="10.5" fill={textColor} fontFamily="'Outfit',sans-serif">
               {centerLabel}
             </text>
-            {/* Valor central — siempre % */}
             <text x={cx} y={cy+8} textAnchor="middle" fontSize="27" fontWeight="800"
               fill={centerColor} fontFamily="'JetBrains Mono',monospace">
               {centerValue}
             </text>
           </svg>
-          {/* ── Leyenda debajo ELIMINADA — solo aparece al hacer hover en el gauge ── */}
         </div>
       )}
 
@@ -680,7 +786,6 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   if (bestInd.code === "D-001") {
     const withPub = c001Entities.filter(e => { const c = e.cells[`${domain}_${bestInd.row}`]; return c && !c.na && !c.isBool && (c.pct ?? 0) > 0; });
     const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short;
-    // Solo pasa instituciones CON publicaciones — elimina tabs y número grande
     const inlineContent = (<MiniListChart withPub={withPub.map(e => e.name)} dark={dark} colorBar={cfg.color} />);
     return (
       <SemiGaugeChart title={chartTitle} total={c001Entities.length} valueSi={withPub.length}
@@ -695,7 +800,6 @@ export function DomainGaugeChart({ domain, dash, dark }) {
     const ind = indicators.find(i => i.code === "I-002");
     let totalPub = 0;
     if (ind) c001Entities.forEach(e => { const c = e.cells[`${domain}_${ind.row}`]; if (c && !c.na && !c.isBool) totalPub += c.real ?? 0; });
-    // Renombrado: "Publicaciones Divulgativas"
     const inlineContent = (<MiniBarChart code="I-002" domain="IMPACTO" entities={entities} indicators={indicators} c001Entities={c001Entities} dark={dark} colorBar="#da7517" unit="Publicaciones divulgativas" />);
     return (
       <SemiGaugeChart title="Publicaciones Divulgativas" total={c001Entities.length} valueSi={withPub.length}

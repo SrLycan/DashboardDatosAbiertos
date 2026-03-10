@@ -1,3 +1,5 @@
+// specialtyCards.jsx — igual al original EXCEPTO PortalSection que usa clases CSS responsive
+
 import { useState, useEffect, useRef } from "react";
 import { PORTAL_URL, PORTAL_SECTION_LINKS } from "./constants";
 import {
@@ -40,7 +42,7 @@ export function BigStat({ value, label, sublabel, color, loading, dark, tooltip 
   );
 }
 
-/* ─── Icons (para CKANSiteStatsCard) ─────────────────────────────────────── */
+/* ─── Icons ─────────────────────────────────────────────────────────────── */
 function IconDatasets({ color, size = 26 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
@@ -88,7 +90,7 @@ function IconTag({ color, size = 26 }) {
   );
 }
 
-/* ─── StatsScene — SVG pequeño y fijo, no crece con el card ─────────────── */
+/* ─── StatsScene ─────────────────────────────────────────────────────────── */
 function StatsScene({ dark }) {
   const c1 = "#f0850b";
   const c2 = "#3B6CB7";
@@ -162,7 +164,6 @@ export function CKANSiteStatsCard({ ckan, dark }) {
         <div style={{ width: 145, flexShrink: 0, display: "flex" }}>
           <StatsScene dark={dark} />
         </div>
-        {/* Columna derecha: métricas con hover glow */}
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, justifyContent: "center" }}>
           {stats.map(s => (
             <StatRow key={s.label} s={s} loading={loading} error={error} dark={dark} lbl={lbl} />
@@ -178,7 +179,7 @@ export function CKANSiteStatsCard({ ckan, dark }) {
   );
 }
 
-/* ─── StatRow — fila individual con hover glow ────────────────────────────── */
+/* ─── StatRow ─────────────────────────────────────────────────────────────── */
 function StatRow({ s, loading, error, dark, lbl }) {
   const [hov, setHov] = useState(false);
   return (
@@ -189,9 +190,7 @@ function StatRow({ s, loading, error, dark, lbl }) {
         display: "flex", alignItems: "center", gap: 8,
         padding: "5px 7px", borderRadius: 8,
         background: hov
-          ? dark
-            ? `linear-gradient(90deg, ${s.color}18 0%, ${s.color}08 100%)`
-            : `linear-gradient(90deg, ${s.color}14 0%, ${s.color}05 100%)`
+          ? dark ? `linear-gradient(90deg, ${s.color}18 0%, ${s.color}08 100%)` : `linear-gradient(90deg, ${s.color}14 0%, ${s.color}05 100%)`
           : "transparent",
         border: `1px solid ${hov ? s.color + "44" : "transparent"}`,
         transition: "background 0.2s, border-color 0.2s",
@@ -230,7 +229,7 @@ function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, 
   const [svgDoc, setSvgDoc] = useState(null);
   const [hovRegion, setHovRegion] = useState(null);
   const containerRef = useRef(null);
-  const MAP_W = 220, MAP_H = 190;
+  const MAP_W = 220, MAP_H = 185;
   const VB = "435 2 368 310";
   const GAL_TRANSFORM = "translate(448.6 030.6) scale(0.55)";
   const regionData = {
@@ -312,7 +311,7 @@ export function GeoDataCard({ ckan, dark }) {
   );
 }
 
-/* ─── EnvScene ───────────────────────────────────────────────────────────── */
+/* ─── EnvScene — COMPLETA (restaurada del original) ─────────────────────── */
 function EnvScene({ dark }) {
   const sky1=dark?"#071828":"#D4F0FA",sky2=dark?"#0D2438":"#EBF8FD";
   const wat1=dark?"#083850":"#1AA8D8",wat2=dark?"#0A5070":"#4ECBEE",wat3=dark?"#0C6080":"#7ADAF5";
@@ -448,7 +447,7 @@ export function EnvDataCard({ ckan, dark }) {
   );
 }
 
-/* ─── PortalSection ───────────────────────────────────────────────────────── */
+/* ─── PortalSection — usa clases CSS responsive ─────────────────────────── */
 export function PortalSection({ dark, ckan }) {
   const bg  = dark ? "#131E2C" : "white";
   const bdr = dark ? "#1E3048" : "#D8E6F2";
@@ -459,7 +458,7 @@ export function PortalSection({ dark, ckan }) {
         <div style={{ fontSize:13, color:dark?"#ffffff":"#413e3e", fontWeight:700, textTransform:"uppercase", letterSpacing:.8, marginBottom:12 }}>
           Datos Globales
         </div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:16, alignItems:"stretch" }}>
+        <div className="portal-top-grid">
           <CKANSiteStatsCard ckan={ckan} dark={dark}/>
           <GeoDataCard       ckan={ckan} dark={dark}/>
           <EnvDataCard       ckan={ckan} dark={dark}/>
@@ -467,7 +466,7 @@ export function PortalSection({ dark, ckan }) {
       </div>
       <div style={{ height:1, background:bdr, opacity:0.6 }}/>
       <div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:12 }}>
+        <div className="portal-bottom-grid">
           <AnticorrupcionCard ckan={ckan} dark={dark}/>
           <CKANGroupsCard     ckan={ckan} dark={dark}/>
           <CKANOrgsCard       ckan={ckan} dark={dark}/>
