@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 
+// URL del backend — prioriza la variable de entorno de Vite; cae a localhost en dev
 const BACKEND = import.meta.env?.VITE_BACKEND_URL || "http://localhost:3001";
 
 /**
@@ -19,18 +20,25 @@ const BACKEND = import.meta.env?.VITE_BACKEND_URL || "http://localhost:3001";
  *   refresh        — () => void  (fuerza recarga de la lista)
  */
 export function usePeriodsData() {
-  const [periods,       setPeriods]       = useState([]);
+  const [periods,        setPeriods]        = useState([]);
   const [loadingPeriods, setLoadingPeriods] = useState(true);
-  const [errorPeriods,  setErrorPeriods]  = useState(null);
+  const [errorPeriods,   setErrorPeriods]   = useState(null);
 
   const [activePeriod,  setActivePeriod]  = useState(null);
   const [loadingActive, setLoadingActive] = useState(false);
   const [errorActive,   setErrorActive]   = useState(null);
 
-  const [selectedId, setSelectedId] = useState(null); // null = cargar el latest
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedId, setSelectedId] = useState(null); // null = cargar el latest al primer fetch
+  const [refreshKey, setRefreshKey] = useState(0);    // Incrementar fuerza re-ejecución del efecto 1
 
-  // ── 1. Cargar lista de períodos disponibles ───────────────────────────────
+  // ── Efecto 1: Cargar lista de períodos disponibles ────────────────────────
+  // Se re-ejecuta solo cuando refreshKey cambia (llamada explícita a refresh()).
+  // No depende de selectedId para evitar recargar la lista entera al cambiar período.
+  // Si no hay período seleccionado manualmente (primera carga), elige el primero
+  // del array — el backend devuelve periods_summary ordenado por fecha descendente,
+  // por lo que list[0] es siempre el período más reciente.
+  // El flag `cancelled` previene setState sobre un componente desmontado (race condition).
+  // AbortSignal.timeout(10000) cancela la request si el backend no responde en 10 s.
   useEffect(() => {
     let cancelled = false;
     setLoadingPeriods(true);
@@ -45,9 +53,9 @@ export function usePeriodsData() {
         if (cancelled) return;
         const list = d.periods || [];
         setPeriods(list);
-        // Si no hay un período seleccionado manualmente, seleccionar el más reciente
+        // Auto-selección solo si el usuario no eligió un período manualmente todavía
         if (!selectedId && list.length > 0) {
-          setSelectedId(list[0].id); // periods_summary ya viene ordenado por fecha desc
+          setSelectedId(list[0].id); // list[0] = más reciente (orden desc desde el backend)
         }
       })
       .catch(err => {
@@ -58,12 +66,16 @@ export function usePeriodsData() {
         if (!cancelled) setLoadingPeriods(false);
       });
 
-    return () => { cancelled = true; };
-  }, [refreshKey]);
+    return () => { cancelled = true; }; // Cleanup: cancela el setState si el componente se desmonta
+  }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // selectedId se omite de deps intencionalmente: la auto-selección solo debe ocurrir una vez
 
-  // ── 2. Cargar datos completos del período seleccionado ────────────────────
+  // ── Efecto 2: Cargar datos completos del período seleccionado ─────────────
+  // Se re-ejecuta cada vez que selectedId cambia (usuario cambia el filtro de período).
+  // Timeout extendido a 15 s porque processed_data puede ser un JSON grande.
+  // En error, resetea activePeriod a null para que App no muestre datos stale.
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId) return; // No hay período seleccionado aún — esperar al efecto 1
     let cancelled = false;
 
     setLoadingActive(true);
@@ -81,7 +93,7 @@ export function usePeriodsData() {
       .catch(err => {
         if (cancelled) return;
         setErrorActive(err.message);
-        setActivePeriod(null);
+        setActivePeriod(null); // Evita mostrar datos del período anterior en caso de error
       })
       .finally(() => {
         if (!cancelled) setLoadingActive(false);
@@ -90,10 +102,12 @@ export function usePeriodsData() {
     return () => { cancelled = true; };
   }, [selectedId]);
 
+  // Cambia el período activo — useCallback evita recrear la referencia en cada render
   const selectPeriod = useCallback((id) => {
     setSelectedId(id);
   }, []);
 
+  // Fuerza recarga de la lista de períodos incrementando refreshKey
   const refresh = useCallback(() => {
     setRefreshKey(k => k + 1);
   }, []);
@@ -108,7 +122,7 @@ export function usePeriodsData() {
     selectedId,
     selectPeriod,
     refresh,
-    // Acceso directo a processed_data (lo que antes venía del Excel)
+    // Atajo directo a processed_data — evita que App.jsx acceda a activePeriod?.processed_data en cada render
     dash: activePeriod?.processed_data ?? null,
   };
 }
