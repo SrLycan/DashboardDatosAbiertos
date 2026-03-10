@@ -12,7 +12,7 @@ export const CLR_WARN = "#F78614";
 export const CLR_NA   = "#8FA0B0";
 
 export const PORTAL_URL  = "https://datosabiertos.presidencia.gob.ec";
-export const BACKEND_URL = "https://backenddashboard-rkgc.onrender.com";
+export const BACKEND_URL = "http://localhost:3001";
 
 // ─── Indicator descriptions ───────────────────────────────────────────────────
 export const CODE_DESC = {
