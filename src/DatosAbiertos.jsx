@@ -534,7 +534,7 @@ export default function App() {
           {/* ── Estado: cargando lista de períodos ── */}
           {loadingPeriods && (
             <div style={{ padding: "60px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
-              <div style={{ width: 40, height: 40, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 14px", animation: "spin 1s linear infinite" }} />
+              <div style={{ width: 62, height: 62, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 14px", animation: "spin 1s linear infinite" }} />
               Cargando datos...
             </div>
           )}
@@ -590,7 +590,7 @@ export default function App() {
               {/* ── Cargando el período seleccionado ── */}
               {loadingActive && (
                 <div style={{ padding: "40px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
-                  <div style={{ width: 32, height: 32, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 12px", animation: "spin 1s linear infinite" }} />
+                  <div style={{ width: 42, height: 42, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 12px", animation: "spin 1s linear infinite" }} />
                   Cargando período...
                 </div>
               )}
