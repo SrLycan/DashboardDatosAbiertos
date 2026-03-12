@@ -21,11 +21,12 @@ export function detectPortafolioRow(t) {
 // ════════════════════════════════════════════════════════════════════════════════
 //  detectIndicatorType — infiere el tipo de indicador desde su texto descriptivo.
 //
-//  "bool"   → Indicadores de SI/NO. Denominador global = total de entidades (n_total).
-//  "pct100" → Indicadores que el Excel expresa como porcentaje 0-100 (contiene "porcentaje").
-//             Denominador global = portafoliosPlanificados × 100
-//  "ratio"  → Indicadores numéricos de razón real/meta.
-//             Denominador global = portafoliosPlanificados × meta
+//  "bool"   → Indicadores SI/NO (responsable, gestor de datos, usabilidad).
+//             Denominador global = n_total (todas las entidades).
+//  "pct100" → Indicadores que el Excel expresa como porcentaje 0-100.
+//             Denominador global = portafoliosPlanificados × 100.
+//  "ratio"  → Indicadores numéricos real/meta.
+//             Denominador global = portafoliosPlanificados × meta.
 // ════════════════════════════════════════════════════════════════════════════════
 export function detectIndicatorType(t) {
   const l = (t || "").toLowerCase();
@@ -38,19 +39,24 @@ export function detectIndicatorType(t) {
 //  getSystemDenom — calcula el denominador del sistema para normalizar el
 //  cumplimiento global de un indicador a escala 0-100.
 //
-//  FÓRMULAS (verificadas contra Excel 2022):
-//  bool    → n_total de entidades          (C-001: 52/109 = 47.71%)
-//  pct100  → portafoliosPlanificados × 100 (D-001: 3620.64/(43×100) = 84.20%)
-//  ratio   → portafoliosPlanificados × meta (C-002: 10/(43×2) = 11.63%)
+//  bool    → n_total de entidades          (ej. C-001: 52/109 = 47.71%)
+//  pct100  → portafoliosPlanificados × 100 (ej. D-001: 3620.64/4300 = 84.20%)
+//  ratio   → portafoliosPlanificados × meta (ej. C-002: 10/86 = 11.63%)
 // ════════════════════════════════════════════════════════════════════════════════
 export function getSystemDenom(type, meta, n, portafoliosPlanificados) {
-  if (type === "bool")   return n;                                      // Total entidades
-  if (type === "pct100") return (portafoliosPlanificados || 1) * 100;   // portafolios × 100
-  return (portafoliosPlanificados || 1) * (meta || 1);                   // portafolios × meta
+  if (type === "bool")   return n;
+  if (type === "pct100") return (portafoliosPlanificados || 1) * 100;
+  return (portafoliosPlanificados || 1) * (meta || 1);
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
 //  parseCell — parsea el valor crudo de una celda del Excel.
+//
+//  Formatos reconocidos:
+//  - Celdas vacías, "-", "N/A", "nan", etc. → { na: true }
+//  - "SI" / "NO" (bool) → { boolVal, real: 1|0, pct: 100|0 }
+//  - "real/meta" (ratio o pct100) → { real, meta, cappedReal, pct }
+//  - Número suelto → se trata como real=meta (cumplimiento 100%)
 // ════════════════════════════════════════════════════════════════════════════════
 export function parseCell(raw, type) {
   if (raw === null || raw === undefined || raw === "") return { na: true };
@@ -102,28 +108,27 @@ export function getInstLink(name) {
 // ════════════════════════════════════════════════════════════════════════════════
 //  processExcel — función principal de procesamiento del Excel.
 //
-//  FÓRMULAS CORRECTAS (verificadas contra Excel 2022_Cálculos_COMO_DEBERIA_SER):
+//  FÓRMULAS DE CUMPLIMIENTO GLOBAL POR TIPO DE INDICADOR:
 //
-//  C-001 (bool):   PCT = Σ(SI) / n_total_entidades
-//                  Ej: 52 / 109 = 47.71%
+//  bool    → PCT = Σ(cappedReal de TODAS las entidades) / n_total
+//            Ej. C-001: 52 / 109 = 47.71%
 //
-//  C-002/C-003 (ratio): PCT = Σ(real) / (portafolios × meta)
-//                  Ej: 10 / (43 × 2) = 11.63%
+//  pct100  → PCT = Σ(real de TODAS las entidades) / (portafolios × 100)
+//            Ej. D-001: 3620.64 / (43 × 100) = 84.20%
+//            Las celdas guardan "real_pct/meta" (meta puede ser 80 o 60),
+//            pero el denominador del sistema es siempre portafolios × 100.
 //
-//  D-001/D-003/D-004 (pct100): PCT = Σ(real_pct) / (portafolios × 100)
-//                  Ej: 3620.64 / (43 × 100) = 84.20%
-//                  NOTA: Las celdas del Excel guardan "real_pct/meta" donde meta puede
-//                  ser 80 o 60, pero el denominador correcto es portafolios × 100.
+//  ratio   → PCT = Σ(real de TODAS las entidades) / (portafolios × meta)
+//            Ej. C-002: 10 / (43 × 2) = 11.63%
 //
-//  Promedio de dominio = PROMEDIO simple de los indicadores del dominio con datos.
-//                  Ej CONTEXTO: PROMEDIO(47.71%, 11.63%, 12.79%) = 24.04%
+//  El numerador siempre suma sobre TODAS las entidades (no solo las que
+//  tienen portafolio activo), porque entidades sin portafolio pueden tener
+//  valores reales que contribuyen al cumplimiento del sistema.
 //
-//  Promedio global = PROMEDIO de los 4 promedios de dominio.
+//  Promedio de dominio = promedio simple de los indicadores del dominio con datos.
+//            Ej. CONTEXTO: PROMEDIO(47.71%, 11.63%, 12.79%) = 24.04%
 //
-//  INDICADORES BOOL (C-001, U-004):
-//  - Su denominador es SIEMPRE n_total (todas las entidades), nunca el subconjunto portafolio.
-//  - En radarIndicatorGlobal también se usa n_total como denominador para bools.
-//  - Esto evita el bug donde C-001=100% porque todos los portafolios tienen SI.
+//  Promedio global = promedio simple de los 4 promedios de dominio.
 // ════════════════════════════════════════════════════════════════════════════════
 export function processExcel(rawData) {
   const header = rawData[0] || [];
@@ -139,6 +144,8 @@ export function processExcel(rawData) {
   if (indCol    === -1) indCol    = 1;
 
   // ── Paso 2: identificar columnas de entidades ─────────────────────────────
+  // Se excluyen columnas de metadatos (dominio, indicador, fórmula, meta, etc.)
+  // y se toma todo lo que quede a la derecha de las columnas clave.
   const skipCols = new Set([domainCol, indCol]);
   const hkw = new Set([
     "dominio", "indicador", "formula de calculo", "meta",
@@ -155,6 +162,8 @@ export function processExcel(rawData) {
   const totalEntities = entityCols.length;
 
   // ── Paso 3: leer fila de "Portafolios Planificados" ───────────────────────
+  // Contamos cuántas entidades tienen SI en esa fila; ese número es el
+  // denominador base para indicadores ratio y pct100.
   let portafolioRow = -1;
   for (let r = 1; r < rawData.length; r++) {
     const row = rawData[r] || [];
@@ -178,6 +187,9 @@ export function processExcel(rawData) {
   }
 
   // ── Paso 4: extraer indicadores ───────────────────────────────────────────
+  // Se filtran filas de los 4 dominios conocidos, excluyendo filas de promedio.
+  // Si no se puede inferir el código desde CODE_PATTERNS se genera uno automático.
+  // La meta se extrae del primer valor "real/meta" encontrado en la fila.
   const knownDomains = new Set(["CONTEXTO", "DATOS", "IMPACTO", "USO"]);
   const DOMAINS = ["CONTEXTO", "DATOS", "IMPACTO", "USO"];
   const indicators = [];
@@ -215,13 +227,9 @@ export function processExcel(rawData) {
 
   // ── Paso 5: % de cumplimiento global por indicador ────────────────────────
   //
-  //  FÓRMULA CORRECTA:
-  //  bool    → Σ(cappedReal sobre TODAS las entidades) / totalEntities
-  //  pct100  → Σ(real sin cap sobre TODAS las entidades) / (portafolios × 100)
-  //  ratio   → Σ(real sin cap sobre TODAS las entidades) / (portafolios × meta)
-  //
-  //  Nota: para bool se suma sobre TODAS las entidades (no solo portafolios)
-  //  porque el denominador es n_total. Esto da C-001 = 52/109 = 47.71%.
+  //  El numerador acumula los valores reales de TODAS las entidades.
+  //  Para bool se usa cappedReal (0 o 1); para ratio y pct100 se usa real sin tope.
+  //  El denominador lo calcula getSystemDenom() según el tipo del indicador.
   const indicatorGlobal = {};
   for (const ind of indicators) {
     let sumNumerator = 0;
@@ -236,6 +244,8 @@ export function processExcel(rawData) {
   }
 
   // ── Paso 6 y 7: promedios por dominio y global ────────────────────────────
+  // Promedio de dominio = media aritmética de los pct globales de sus indicadores.
+  // Promedio global = media aritmética de los 4 promedios de dominio.
   const domainGlobal = {}, domainIndGlobal = {};
   for (const domain of DOMAINS) {
     const di   = indicators.filter(i => i.domain === domain);
@@ -248,6 +258,13 @@ export function processExcel(rawData) {
   const globalPct = vd.length > 0 ? vd.reduce((a, b) => a + b, 0) / vd.length : 0;
 
   // ── Paso 8: construir entidades ───────────────────────────────────────────
+  // Para cada entidad se calcula:
+  //   - cells: resultado de parseCell por cada indicador (con referencia al indicador)
+  //   - domainPcts: promedio de los pct individuales de los indicadores del dominio
+  //   - globalPct: promedio de los 4 domainPcts
+  //
+  // Nota: el pct individual de cada celda (p.pct) es real/meta de esa entidad,
+  // distinto del pct global del indicador que usa el denominador del sistema.
   const entities = entityCols.map(({ name, col }) => {
     const cells = {}, domainPcts = {};
 
@@ -271,16 +288,17 @@ export function processExcel(rawData) {
     };
   });
 
-  // ── Paso 9: cálculos radar (subconjunto portafolio=SI) ────────────────────
+  // ── Paso 9: cálculos radar (subconjunto portafolio = SI) ──────────────────
   //
-  //  CORRECCIÓN CRÍTICA para indicadores bool (C-001, U-004):
-  //  - Los bools usan SIEMPRE totalEntities como denominador, no radarCount.
-  //  - La suma del numerador se calcula sobre TODAS las entidades, no solo radarEntities.
-  //  - Esto evita que C-001 = 100% (porque todos los portafolios tienen C-001=SI,
-  //    pero el denominador correcto es n_total=109, dando 47.71%).
+  //  radarEntities filtra las entidades con portafolio activo; su conteo
+  //  (radarCount) se usa como etiqueta informativa en el spider chart.
   //
-  //  Para indicadores no-bool (ratio, pct100):
-  //  - Se mantiene la lógica del subconjunto: radarCount como base del denominador.
+  //  radarIndicatorGlobal reutiliza indicatorGlobal directamente, porque el
+  //  numerador del sistema siempre suma todas las entidades (ver Paso 5).
+  //
+  //  radarDomainGlobal y radarGlobalPct son los promedios equivalentes al
+  //  domainGlobal y globalPct del sistema completo, calculados sobre los
+  //  mismos pct por indicador, para coherencia con lo que muestra el radar.
   let radarEntities;
   if (portafolioRow !== -1) {
     radarEntities = entities.filter(e => {
@@ -294,31 +312,12 @@ export function processExcel(rawData) {
   }
   const radarCount = radarEntities.length;
 
-  // ── radarIndicatorGlobal = indicatorGlobal para TODOS los tipos ─────────
-  //
-  //  CORRECCIÓN CRÍTICA: El numerador (Σ real) SIEMPRE debe sumar sobre TODAS
-  //  las entidades (109), no solo sobre el subconjunto portafolio (43).
-  //
-  //  Razón: la fórmula del Excel es:
-  //    PCT = Σ(real de TODAS las instituciones) / denominador_sistema
-  //  independientemente de si tienen portafolio activo o no.
-  //
-  //  Ejemplo I-002: ENAMI EP y SNMLCF no tienen portafolio pero SÍ tienen
-  //  publicaciones (contribuyen al numerador). Excluirlas da 49/86=56.98%
-  //  en vez del correcto 54/86=62.79%.
-  //
-  //  Ejemplo D-001: usar conteo binario de entidades con pct>0 da 38/43=88.4%
-  //  en vez del correcto Σreal/(portafolios×100) = 84.20%.
-  //
-  //  Por tanto radarIndicatorGlobal == indicatorGlobal para todos los tipos.
-  //  El subconjunto radarEntities solo se usa para radarCount (mostrar en el título
-  //  del spider: "X inst. c/ portafolio") y para radarDomainGlobal.
   const radarIndicatorGlobal = {};
   for (const ind of indicators) {
     radarIndicatorGlobal[ind.code] = indicatorGlobal[ind.code];
   }
 
-  // Promedios de dominio del subconjunto radar
+  // Promedios de dominio para el radar
   const radarDomainGlobal = {};
   for (const domain of DOMAINS) {
     const di   = indicators.filter(i => i.domain === domain);
