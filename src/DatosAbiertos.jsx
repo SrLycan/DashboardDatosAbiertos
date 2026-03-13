@@ -61,8 +61,8 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
 }
 
 const EGG_KEY     = "__egg_clicks";
-const EGG_TARGET  = 20;
-const EGG_URL     = "https://open.spotify.com/intl-es/artist/2UZIAOlrnyZmjzt1nuXr9y";
+const EGG_TARGET  = 50;
+const EGG_URL     = "https://open.spotify.com/intl-es/track/4wjGHpG31UG3B3RTsnqmIi";
 
 function DarkModeToggle({ dark, onToggle }) {
   const handleClick = () => {
