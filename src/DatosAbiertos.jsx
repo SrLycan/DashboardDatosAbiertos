@@ -1,7 +1,6 @@
 import { useState, useCallback } from "react";
 import * as XLSX from "xlsx";
 import { DOMAINS, DCFG, CLR_OK, CLR_MID, CLR_WARN, CLR_NA } from "./constants";
-import { pctColor } from "./utils";
 import { getStyles } from "./styles";
 import { useCKANData } from "./portalCards";
 import { usePeriodsData } from "./usePeriodsData";
@@ -495,9 +494,6 @@ export default function App() {
 
                       <div className="db-radar-col" style={{ flexShrink: 0 }}>
                         <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
-                        <div style={{ fontSize: 24, fontWeight: 800, color: dark ? "#C8DCF0" : "#1A2438", lineHeight: 1, fontFamily: "'JetBrains Mono',monospace" }}>
-                          {dash.radarGlobalPct.toFixed(1)}%
-                        </div>
                         {/* CORRECCIÓN: c001Count = entidades con C-001=SI (52), no radarCount (43) */}
                         <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#60676b", marginBottom: 4 }}>
                           {c001Count} inst. con responsable · {dash.totalEntities} totales

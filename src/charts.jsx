@@ -1,14 +1,3 @@
-// charts.jsx — RadarChart con layout responsive + correcciones 2022
-//
-// CORRECCIONES vs. versión anterior:
-// 1. RadarChartSVG: indicadores ordenados secuencialmente por código (C-001, C-002...).
-//    Se elimina el orden por % descendente que rompía la distribución visual.
-// 2. DomainGaugeChart C-001: sin popup de lista (hidePopupList=true, siNames=null).
-//    El gauge muestra solo el % sin permitir abrir el modal de "Ver lista".
-// 3. DomainGaugeChart valores: ahora usa radarIndicatorGlobal que ya viene corregido
-//    desde utils.js (C-001 usa n_total como denominador, no radarCount).
-// 4. DiamondChart: usa domainData que viene de radarDomainGlobal corregido.
-
 import { useState } from "react";
 import { DCFG, DOMAINS, CODE_DESC, DOMAIN_CHART_LABELS, CODE_SHORT } from "./constants";
 import { pctColor, getInstLink, detectPortafolioRow } from "./utils";
@@ -176,13 +165,13 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
 //  RadarChartSVG — spider chart SVG
 //
 //  CORRECCIÓN: Los códigos se ordenan secuencialmente (C-001, C-002, D-001...)
-//  usando sortCodesByOrder() en lugar del orden de inserción del objeto.
+//  usando sortCodesByOrder()
 // ════════════════════════════════════════════════════════════════════════════════
 function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCode, setHoveredCode }) {
   const PAD = 80, svgW = size + PAD * 2, svgH = size + PAD * 2;
   const cx = svgW / 2, cy = svgH / 2, maxR = size / 2;
 
-  // CORRECCIÓN: ordenar códigos secuencialmente
+  //ordenar códigos secuencialmente
   const rawCodes = Object.keys(indicatorData || {});
   const codes = sortCodesByOrder(rawCodes);
   const n = codes.length;
@@ -335,7 +324,7 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
 
 // ════════════════════════════════════════════════════════════════════════════════
 //  RadarLegend — leyenda separada del SVG
-//  CORRECCIÓN: los códigos se ordenan secuencialmente dentro de cada dominio.
+// los códigos se ordenan secuencialmente dentro de cada dominio.
 // ════════════════════════════════════════════════════════════════════════════════
 function RadarLegend({ indicatorData, dark, hoveredCode, setHoveredCode, horizontal = false }) {
   const dc = { C: DCFG.CONTEXTO.color, D: DCFG.DATOS.color, I: DCFG.IMPACTO.color, U: DCFG.USO.color };
@@ -822,10 +811,9 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
 // ════════════════════════════════════════════════════════════════════════════════
 //  DomainGaugeChart — gauge contextual por dominio
 //
-//  CORRECCIONES:
 //  1. C-001: hidePopupList=true, siNames=null → solo muestra el gauge sin popup.
-//     El % viene de indicatorGlobal (corregido en utils.js: 52/109 = 47.71%).
-//  2. Todos los valores de gauge usan radarIndicatorGlobal que ya está corregido.
+//     El % viene de indicatorGlobal 
+//  2. Todos los valores de gauge usan radarIndicatorGlobal 
 //  3. Los porcentajes del gauge coinciden con los que muestra la tabla al filtrar.
 // ════════════════════════════════════════════════════════════════════════════════
 const GAUGE_EXTRA = { minHeight: 250 };
@@ -870,10 +858,7 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   }
 
   // ── C-001: gauge sin popup, % sobre todas las entidades ──────────────────
-  //
-  //  CORRECCIÓN: hidePopupList=true y siNames=null → no aparece "Ver lista →"
-  //  El % mostrado = indicatorGlobal["C-001"] = 52/109 = 47.71% (corregido en utils.js)
-  //  total = entities.length (todas), valueSi = conteo de SI en C-001
+
   if (bestInd.code === "C-001") {
     let valueSi = 0;
     entities.forEach(e => {
@@ -935,14 +920,14 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   }
 
   // ── I-002: publicaciones divulgativas ─────────────────────────────────────
-  //  CORRECCIÓN: muestra % real del indicador (62.79%), no conteo binario (35%).
+  //  muestra % real del indicador (62.79%), no conteo binario (35%).
   //  Fórmula: Σ real sin cap / (portafolios × meta). Ej: 54/(43×2) = 62.79%
   //  pctOverride garantiza que el centro muestre el valor exacto con decimales.
   if (bestInd.code === "I-002") {
     const ind002 = indicators.find(i => i.code === "I-002");
     let sumReal002 = 0;
     if (ind002) {
-      // CORRECCIÓN: sumar TODAS las entidades (no solo portafolio)
+      // sumar TODAS las entidades (no solo portafolio)
       // porque la fórmula Excel usa Σreal de todas las 109 instituciones
       entities.forEach(e => {
         const c = e.cells[`IMPACTO_${ind002.row}`];
