@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import * as XLSX from "xlsx";
 import { DOMAINS, DCFG, CLR_OK, CLR_MID, CLR_WARN, CLR_NA } from "./constants";
 import { getStyles } from "./styles";
@@ -14,78 +14,37 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
 
   if (loading) {
     return (
-      <div style={{
-        padding: "10px 18px",
-        background: dark ? "linear-gradient(90deg,#162030,#1A2838)" : "linear-gradient(90deg,#2A4A7A,#3B6CB7)",
-        borderRadius: 12, border: `1px solid ${dark ? "#1E3048" : "#2A5AA0"}`,
-        display: "flex", alignItems: "center", gap: 10,
-      }}>
+      <div style={{ padding: "10px 18px", background: dark ? "linear-gradient(90deg,#162030,#1A2838)" : "linear-gradient(90deg,#2A4A7A,#3B6CB7)", borderRadius: 12, border: `1px solid ${dark ? "#1E3048" : "#2A5AA0"}`, display: "flex", alignItems: "center", gap: 10 }}>
         <div style={{ width: 160, height: 18, borderRadius: 4, background: "rgba(255,255,255,0.15)", animation: "ckPulse 1.4s infinite" }} />
       </div>
     );
   }
 
   return (
-    <div style={{
-      display: "flex", alignItems: "center", gap: 10,
-      padding: "8px 18px",
-      background: dark ? "linear-gradient(90deg,#162030,#1A2838)" : "linear-gradient(90deg,#2A4A7A,#3B6CB7)",
-      borderRadius: 12, border: `1px solid ${dark ? "#1E3048" : "#2A5AA0"}`,
-      boxShadow: dark ? "0 2px 12px rgba(0,0,0,0.3)" : "0 2px 12px rgba(42,90,160,0.25)",
-      flexWrap: "wrap",
-    }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 18px", background: dark ? "linear-gradient(90deg,#162030,#1A2838)" : "linear-gradient(90deg,#2A4A7A,#3B6CB7)", borderRadius: 12, border: `1px solid ${dark ? "#1E3048" : "#2A5AA0"}`, boxShadow: dark ? "0 2px 12px rgba(0,0,0,0.3)" : "0 2px 12px rgba(42,90,160,0.25)", flexWrap: "wrap" }}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
         <path d="M3 6h18M7 12h10M11 18h2" stroke="rgba(255,255,255,0.85)" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
       <span style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.85)", textTransform: "uppercase", letterSpacing: 0.8, flexShrink: 0, fontFamily: "'Outfit', sans-serif" }}>
         Filtrar por Período de reporte
       </span>
-
       {periods.length === 0 ? (
-        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontFamily: "'JetBrains Mono',monospace" }}>
-          Sin períodos cargados
-        </span>
+        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", fontFamily: "'JetBrains Mono',monospace" }}>Sin períodos cargados</span>
       ) : (
         <div style={{ position: "relative" }}>
-          <button
-            onClick={() => setOpen(v => !v)}
-            style={{
-              display: "flex", alignItems: "center", gap: 8,
-              background: open ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.13)",
-              border: "1.5px solid rgba(255,255,255,0.35)",
-              borderRadius: 7, padding: "5px 12px",
-              color: "white", fontSize: 12, fontWeight: 600,
-              cursor: "pointer", transition: "all .15s",
-              fontFamily: "'JetBrains Mono', monospace", minWidth: 220,
-            }}>
+          <button onClick={() => setOpen(v => !v)} style={{ display: "flex", alignItems: "center", gap: 8, background: open ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.13)", border: "1.5px solid rgba(255,255,255,0.35)", borderRadius: 7, padding: "5px 12px", color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all .15s", fontFamily: "'JetBrains Mono', monospace", minWidth: 220 }}>
             <span style={{ flex: 1, textAlign: "left" }}>{selected?.period_label || "Seleccionar..."}</span>
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d={open ? "M2 7L5 3L8 7" : "M2 3L5 7L8 3"} stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-
           {open && (
-            <div style={{
-              position: "absolute", top: "calc(100% + 5px)", left: 0, zIndex: 200,
-              background: dark ? "#131E2C" : "white",
-              border: `1.5px solid ${dark ? "#253545" : "#C8D8EC"}`,
-              borderRadius: 10, boxShadow: "0 10px 36px rgba(0,0,0,0.28)",
-              minWidth: "auto", overflow: "hidden",
-            }}>
+            <div style={{ position: "absolute", top: "calc(100% + 5px)", left: 0, zIndex: 200, background: dark ? "#131E2C" : "white", border: `1.5px solid ${dark ? "#253545" : "#C8D8EC"}`, borderRadius: 10, boxShadow: "0 10px 36px rgba(0,0,0,0.28)", minWidth: "auto", overflow: "hidden" }}>
               {periods.map((p, i) => {
                 const isSel = p.id === selectedId;
                 return (
                   <div key={p.id} onClick={() => { onSelect(p.id); setOpen(false); }}
-                    style={{
-                      padding: "9px 16px", fontSize: 12,
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontWeight: isSel ? 700 : 500,
-                      color: isSel ? (dark ? "#90BFDF" : "#1A4A8A") : (dark ? "#A0BDD0" : "#37474F"),
-                      background: isSel ? (dark ? "#1A2E44" : "#E8F2FD") : "transparent",
-                      cursor: "pointer", transition: "background .12s",
-                      borderBottom: i < periods.length - 1 ? `1px solid ${dark ? "#1E3048" : "#EEF2F8"}` : "none",
-                      display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 10,
-                    }}
+                    style={{ padding: "9px 16px", fontSize: 12, fontFamily: "'JetBrains Mono', monospace", fontWeight: isSel ? 700 : 500, color: isSel ? (dark ? "#90BFDF" : "#1A4A8A") : (dark ? "#A0BDD0" : "#37474F"), background: isSel ? (dark ? "#1A2E44" : "#E8F2FD") : "transparent", cursor: "pointer", transition: "background .12s", borderBottom: i < periods.length - 1 ? `1px solid ${dark ? "#1E3048" : "#EEF2F8"}` : "none", display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 10 }}
                     onMouseEnter={e => !isSel && (e.currentTarget.style.background = dark ? "#1A2838" : "#F0F6FE")}
                     onMouseLeave={e => !isSel && (e.currentTarget.style.background = "transparent")}>
                     <span>{p.period_label}</span>
@@ -101,9 +60,31 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
   );
 }
 
+// ════════════════════════════════════════════════════════════════════════════════
+//  EASTER EGG: 20 clicks en el botón de modo oscuro/claro durante la misma
+//  sesión (sessionStorage) abren la página del artista en Spotify.
+//  El contador se resetea al cerrar la pestaña. No acumula entre sesiones.
+// ════════════════════════════════════════════════════════════════════════════════
+const EGG_KEY     = "__egg_clicks";
+const EGG_TARGET  = 20;
+const EGG_URL     = "https://open.spotify.com/intl-es/artist/2UZIAOlrnyZmjzt1nuXr9y";
+
 function DarkModeToggle({ dark, onToggle }) {
+  const handleClick = () => {
+    onToggle();
+    try {
+      const current = parseInt(sessionStorage.getItem(EGG_KEY) || "0", 10) + 1;
+      if (current >= EGG_TARGET) {
+        sessionStorage.removeItem(EGG_KEY);
+        window.open(EGG_URL, "_blank", "noopener,noreferrer");
+      } else {
+        sessionStorage.setItem(EGG_KEY, String(current));
+      }
+    } catch {}
+  };
+
   return (
-    <button className="dark-toggle-btn" onClick={onToggle} title={dark ? "Modo claro" : "Modo oscuro"}>
+    <button className="dark-toggle-btn" onClick={handleClick} title={dark ? "Modo claro" : "Modo oscuro"}>
       {dark ? "☀️" : "🌙"}
     </button>
   );
@@ -117,31 +98,8 @@ function pctFillColor(v) {
 }
 
 function domainFillColor(domain) {
-  const map = {
-    CONTEXTO: "FF3B6CB7",
-    DATOS:    "FF3B8FA8",
-    IMPACTO:  "FFC0582A",
-    USO:      "FF5B7FA6",
-  };
+  const map = { CONTEXTO: "FF3B6CB7", DATOS: "FF3B8FA8", IMPACTO: "FFC0582A", USO: "FF5B7FA6" };
   return map[domain] || "FF3B6CB7";
-}
-
-function makeCell(value, type = "s", bold = false, bgArgb = null, fontArgb = null, fontSize = 11) {
-  const cell = { v: value, t: type };
-  if (bold || bgArgb || fontArgb) {
-    cell.s = {
-      font: {
-        bold: !!bold,
-        color: fontArgb ? { rgb: fontArgb } : { rgb: "FF000000" },
-        sz: fontSize,
-      },
-      fill: bgArgb
-        ? { patternType: "solid", fgColor: { rgb: bgArgb } }
-        : undefined,
-      alignment: { vertical: "center", horizontal: "center", wrapText: false },
-    };
-  }
-  return cell;
 }
 
 function buildExcel(dash, activePeriod) {
@@ -166,16 +124,12 @@ function buildExcel(dash, activePeriod) {
     const domInds = indicators.filter(i => i.domain === domain);
     for (const ind of domInds) {
       const row = [
-        domain,
-        ind.indText,
-        ind.code,
+        domain, ind.indText, ind.code,
         ...entities.map(e => {
           const cell = e.cells[`${domain}_${ind.row}`];
           if (!cell || cell.na) return "N/A";
           if (cell.isBool) return cell.boolVal;
-          if (cell.meta && cell.meta !== cell.real && !cell.isBool) {
-            return `${cell.real}/${cell.meta}`;
-          }
+          if (cell.meta && cell.meta !== cell.real && !cell.isBool) return `${cell.real}/${cell.meta}`;
           return cell.real ?? "N/A";
         }),
       ];
@@ -185,8 +139,8 @@ function buildExcel(dash, activePeriod) {
   }
 
   const wsOriginal = XLSX.utils.aoa_to_sheet(originalRows);
+  const origRange  = XLSX.utils.decode_range(wsOriginal["!ref"] || "A1");
 
-  const origRange = XLSX.utils.decode_range(wsOriginal["!ref"] || "A1");
   for (let R = origRange.s.r; R <= origRange.e.r; R++) {
     for (let C = origRange.s.c; C <= origRange.e.c; C++) {
       const cellAddr = XLSX.utils.encode_cell({ r: R, c: C });
@@ -194,78 +148,41 @@ function buildExcel(dash, activePeriod) {
       if (!cell) continue;
 
       if (R === 0) {
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: "FF1A2A4A" } },
-          alignment: { vertical: "center", horizontal: "center", wrapText: true },
-          border: {
-            bottom: { style: "thin", color: { rgb: "FF90A4AE" } },
-            right:  { style: "thin", color: { rgb: "FF90A4AE" } },
-          },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: "FF1A2A4A" } }, alignment: { vertical: "center", horizontal: "center", wrapText: true }, border: { bottom: { style: "thin", color: { rgb: "FF90A4AE" } }, right: { style: "thin", color: { rgb: "FF90A4AE" } } } };
       } else if (C === 0 && cell.v && cell.v !== "") {
-        const domColor = domainFillColor(cell.v);
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: domColor } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: domainFillColor(cell.v) } }, alignment: { vertical: "center", horizontal: "center" } };
       } else if (C === 1 && cell.v) {
-        cell.s = {
-          font: { bold: false, color: { rgb: "FF1A2438" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: "FFF0F4F8" } },
-          alignment: { vertical: "center", horizontal: "left", wrapText: true },
-        };
+        cell.s = { font: { bold: false, color: { rgb: "FF1A2438" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: "FFF0F4F8" } }, alignment: { vertical: "center", horizontal: "left", wrapText: true } };
       } else if (C === 2 && cell.v) {
         const prefix = String(cell.v)[0];
         const codeColors = { C: "FF3B6CB7", D: "FF3B8FA8", I: "FFC0582A", U: "FF5B7FA6" };
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: codeColors[prefix] || "FF3B6CB7" } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: codeColors[prefix] || "FF3B6CB7" } }, alignment: { vertical: "center", horizontal: "center" } };
       } else if (C >= 3) {
         const val = cell.v;
         let bgRgb = "FFFFFFFF";
         if (val === "SI")  bgRgb = "FFD4EFD4";
         if (val === "NO")  bgRgb = "FFFDE8D8";
         if (val === "N/A") bgRgb = "FFF5F5F5";
-        cell.s = {
-          font: { bold: false, color: { rgb: val === "N/A" ? "FFAAAAAA" : "FF1A2438" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: bgRgb } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: false, color: { rgb: val === "N/A" ? "FFAAAAAA" : "FF1A2438" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: bgRgb } }, alignment: { vertical: "center", horizontal: "center" } };
       }
     }
   }
 
-  wsOriginal["!cols"] = [
-    { wch: 12 },
-    { wch: 55 },
-    { wch: 8  },
-    ...entities.map(() => ({ wch: 14 })),
-  ];
+  wsOriginal["!cols"] = [{ wch: 12 }, { wch: 55 }, { wch: 8 }, ...entities.map(() => ({ wch: 14 }))];
   wsOriginal["!rows"] = [{ hpt: 28 }];
-
   XLSX.utils.book_append_sheet(wb, wsOriginal, "Datos_Originales");
 
   const calcRows = [["DOMINIO", "INDICADOR", "CÓDIGO", "% CUMPLIMIENTO GLOBAL"]];
-
   for (const domain of DOMAINS) {
     for (const ind of (dash.domainIndGlobal[domain] || [])) {
-      calcRows.push([
-        domain,
-        ind.indText,
-        ind.code,
-        +(ind.globalPct?.toFixed(4) ?? ""),
-      ]);
+      calcRows.push([domain, ind.indText, ind.code, +(ind.globalPct?.toFixed(4) ?? "")]);
     }
     calcRows.push(["", `PROMEDIO ${domain}`, "", +(dash.domainGlobal[domain]?.toFixed(4) ?? "")]);
     calcRows.push([]);
   }
   calcRows.push(["", "PROMEDIO GENERAL", "", +(dash.globalPct?.toFixed(4) ?? "")]);
 
-  const wsCalc = XLSX.utils.aoa_to_sheet(calcRows);
+  const wsCalc   = XLSX.utils.aoa_to_sheet(calcRows);
   const calcRange = XLSX.utils.decode_range(wsCalc["!ref"] || "A1");
 
   for (let R = calcRange.s.r; R <= calcRange.e.r; R++) {
@@ -273,113 +190,51 @@ function buildExcel(dash, activePeriod) {
       const addr = XLSX.utils.encode_cell({ r: R, c: C });
       const cell = wsCalc[addr];
       if (!cell) continue;
-
       if (R === 0) {
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: "FF1A2A4A" } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: "FF1A2A4A" } }, alignment: { vertical: "center", horizontal: "center" } };
       } else if (C === 0 && cell.v && DOMAINS.includes(cell.v)) {
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: domainFillColor(cell.v) } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: domainFillColor(cell.v) } }, alignment: { vertical: "center", horizontal: "center" } };
       } else if (C === 2 && cell.v) {
         const prefix = String(cell.v)[0];
         const codeColors = { C: "FF3B6CB7", D: "FF3B8FA8", I: "FFC0582A", U: "FF5B7FA6" };
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: codeColors[prefix] || "FF3B6CB7" } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: codeColors[prefix] || "FF3B6CB7" } }, alignment: { vertical: "center", horizontal: "center" } };
       } else if (C === 3 && cell.t === "n") {
-        const bgRgb = pctFillColor(cell.v);
-        cell.s = {
-          font: { bold: false, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: bgRgb } },
-          alignment: { vertical: "center", horizontal: "center" },
-          numFmt: "0.00",
-        };
+        cell.s = { font: { bold: false, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: pctFillColor(cell.v) } }, alignment: { vertical: "center", horizontal: "center" }, numFmt: "0.00" };
       } else if (cell.v && String(cell.v).startsWith("PROMEDIO")) {
-        cell.s = {
-          font: { bold: true, color: { rgb: "FF1A2438" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: "FFE8EFF8" } },
-          alignment: { vertical: "center", horizontal: "left" },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FF1A2438" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: "FFE8EFF8" } }, alignment: { vertical: "center", horizontal: "left" } };
       }
     }
   }
 
-  wsCalc["!cols"] = [
-    { wch: 12 },
-    { wch: 55 },
-    { wch: 8  },
-    { wch: 22 },
-  ];
-
+  wsCalc["!cols"] = [{ wch: 12 }, { wch: 55 }, { wch: 8 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, wsCalc, "Cálculo_Indicadores");
 
   const summaryHeader = ["ENTIDAD", "% GLOBAL", ...DOMAINS.map(d => `% ${d}`)];
-  const summaryRows = [
-    summaryHeader,
-    ...dash.entities.map(e => [
-      e.name,
-      e.globalPct != null ? +(e.globalPct.toFixed(2)) : "",
-      ...DOMAINS.map(d => e.domainPcts[d] != null ? +(e.domainPcts[d].toFixed(2)) : ""),
-    ]),
-  ];
-
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  const sumRange = XLSX.utils.decode_range(wsSummary["!ref"] || "A1");
+  const summaryRows   = [summaryHeader, ...dash.entities.map(e => [e.name, e.globalPct != null ? +(e.globalPct.toFixed(2)) : "", ...DOMAINS.map(d => e.domainPcts[d] != null ? +(e.domainPcts[d].toFixed(2)) : "")])];
+  const wsSummary     = XLSX.utils.aoa_to_sheet(summaryRows);
+  const sumRange      = XLSX.utils.decode_range(wsSummary["!ref"] || "A1");
 
   for (let R = sumRange.s.r; R <= sumRange.e.r; R++) {
     for (let C = sumRange.s.c; C <= sumRange.e.c; C++) {
       const addr = XLSX.utils.encode_cell({ r: R, c: C });
       const cell = wsSummary[addr];
       if (!cell) continue;
-
       if (R === 0) {
         let bgRgb = "FF1A2A4A";
         if (C >= 2) bgRgb = domainFillColor(DOMAINS[C - 2]);
-        cell.s = {
-          font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: bgRgb } },
-          alignment: { vertical: "center", horizontal: "center", wrapText: false },
-        };
+        cell.s = { font: { bold: true, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: bgRgb } }, alignment: { vertical: "center", horizontal: "center", wrapText: false } };
       } else if (C === 0) {
-        const isEven = R % 2 === 0;
-        cell.s = {
-          font: { bold: false, color: { rgb: "FF1A2438" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: isEven ? "FFF0F4FB" : "FFFFFFFF" } },
-          alignment: { vertical: "center", horizontal: "left" },
-        };
+        cell.s = { font: { bold: false, color: { rgb: "FF1A2438" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: R % 2 === 0 ? "FFF0F4FB" : "FFFFFFFF" } }, alignment: { vertical: "center", horizontal: "left" } };
       } else if (C >= 1 && cell.t === "n") {
-        const bgRgb = pctFillColor(cell.v);
-        cell.s = {
-          font: { bold: C === 1, color: { rgb: "FFFFFFFF" }, sz: 11 },
-          fill: { patternType: "solid", fgColor: { rgb: bgRgb } },
-          alignment: { vertical: "center", horizontal: "center" },
-          numFmt: "0.00",
-        };
+        cell.s = { font: { bold: C === 1, color: { rgb: "FFFFFFFF" }, sz: 11 }, fill: { patternType: "solid", fgColor: { rgb: pctFillColor(cell.v) } }, alignment: { vertical: "center", horizontal: "center" }, numFmt: "0.00" };
       } else if (cell.v === "") {
-        cell.s = {
-          font: { color: { rgb: "FFAAAAAA" }, sz: 10 },
-          fill: { patternType: "solid", fgColor: { rgb: "FFF5F5F5" } },
-          alignment: { vertical: "center", horizontal: "center" },
-        };
+        cell.s = { font: { color: { rgb: "FFAAAAAA" }, sz: 10 }, fill: { patternType: "solid", fgColor: { rgb: "FFF5F5F5" } }, alignment: { vertical: "center", horizontal: "center" } };
       }
     }
   }
 
-  wsSummary["!cols"] = [
-    { wch: 36 },
-    { wch: 12 },
-    ...DOMAINS.map(() => ({ wch: 16 })),
-  ];
+  wsSummary["!cols"] = [{ wch: 36 }, { wch: 12 }, ...DOMAINS.map(() => ({ wch: 16 }))];
   wsSummary["!rows"] = [{ hpt: 24 }];
-
   XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen_Entidades");
 
   XLSX.writeFile(wb, `${downloadName}.xlsx`, { cellStyles: true });
@@ -392,33 +247,14 @@ export default function App() {
 
   const ckan = useCKANData();
 
-  const {
-    periods,
-    loadingPeriods,
-    errorPeriods,
-    dash,
-    activePeriod,
-    loadingActive,
-    errorActive,
-    selectedId,
-    selectPeriod,
-  } = usePeriodsData();
+  const { periods, loadingPeriods, errorPeriods, dash, activePeriod, loadingActive, errorActive, selectedId, selectPeriod } = usePeriodsData();
 
-  // ── Conteo de entidades con C-001=SI (responsable de datos abiertos nombrado)
-  // CORRECCIÓN: antes se usaba dash.radarCount (43 = portafolios planificados),
-  // pero el texto "inst. con responsable" debe mostrar los que tienen C-001=SI (52).
-  // Son conceptos distintos: 43 tienen portafolio activo, 52 tienen responsable nombrado.
-  const c001Ind = dash?.indicators?.find(i => i.code === "C-001");
+  const c001Ind   = dash?.indicators?.find(i => i.code === "C-001");
   const c001Count = (c001Ind && dash?.entities)
-    ? dash.entities.filter(e => {
-        const cell = e.cells[`CONTEXTO_${c001Ind.row}`];
-        return cell && !cell.na && cell.isBool && cell.boolVal === "SI";
-      }).length
+    ? dash.entities.filter(e => { const cell = e.cells[`CONTEXTO_${c001Ind.row}`]; return cell && !cell.na && cell.isBool && cell.boolVal === "SI"; }).length
     : (dash?.portafoliosPlanificados ?? 0);
 
-  const downloadExcel = useCallback(() => {
-    buildExcel(dash, activePeriod);
-  }, [dash, activePeriod]);
+  const downloadExcel = useCallback(() => { buildExcel(dash, activePeriod); }, [dash, activePeriod]);
 
   return (
     <>
@@ -441,19 +277,9 @@ export default function App() {
 
           {!loadingPeriods && !errorPeriods && periods.length === 0 && (
             <div className="db-empty">
-              <h2 style={{ fontWeight: 700, color: dark ? "#7A9AB8" : "#37474F", fontSize: 22, margin: "8px 0" }}>
-                Sin datos disponibles
-              </h2>
-              <p style={{ color: dark ? "#4A6A80" : "#90A4AE", fontSize: 14, maxWidth: 400, lineHeight: 1.6 }}>
-                El administrador aún no ha cargado ningún período de reporte.
-              </p>
-              <a href="/admin" target="_blank" rel="noopener noreferrer"
-                style={{
-                  marginTop: 20, display: "inline-flex", alignItems: "center", gap: 8,
-                  background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", color: "white",
-                  padding: "10px 24px", borderRadius: 10, textDecoration: "none",
-                  fontSize: 14, fontWeight: 700, boxShadow: "0 4px 14px rgba(59,108,183,0.35)",
-                }}>
+              <h2 style={{ fontWeight: 700, color: dark ? "#7A9AB8" : "#37474F", fontSize: 22, margin: "8px 0" }}>Sin datos disponibles</h2>
+              <p style={{ color: dark ? "#4A6A80" : "#90A4AE", fontSize: 14, maxWidth: 400, lineHeight: 1.6 }}>El administrador aún no ha cargado ningún período de reporte.</p>
+              <a href="/admin" target="_blank" rel="noopener noreferrer" style={{ marginTop: 20, display: "inline-flex", alignItems: "center", gap: 8, background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", color: "white", padding: "10px 24px", borderRadius: 10, textDecoration: "none", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 14px rgba(59,108,183,0.35)" }}>
                 Ir al Panel de Administración →
               </a>
               <div style={{ width: "100%", maxWidth: 1600, marginTop: 32 }}>
@@ -465,14 +291,7 @@ export default function App() {
           {!loadingPeriods && periods.length > 0 && (
             <>
               <PortalSection dark={dark} ckan={ckan} />
-
-              <PeriodFilterBar
-                periods={periods}
-                selectedId={selectedId}
-                onSelect={selectPeriod}
-                loading={loadingPeriods}
-                dark={dark}
-              />
+              <PeriodFilterBar periods={periods} selectedId={selectedId} onSelect={selectPeriod} loading={loadingPeriods} dark={dark} />
 
               {loadingActive && (
                 <div style={{ padding: "40px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
@@ -491,10 +310,8 @@ export default function App() {
                 <>
                   <div className="db-top-panel" style={{ flexDirection: "column", gap: 20 }}>
                     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start", width: "100%" }}>
-
                       <div className="db-radar-col" style={{ flexShrink: 0 }}>
                         <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
-                        {/* CORRECCIÓN: c001Count = entidades con C-001=SI (52), no radarCount (43) */}
                         <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#60676b", marginBottom: 4 }}>
                           {c001Count} inst. con responsable · {dash.totalEntities} totales
                         </div>
@@ -511,9 +328,7 @@ export default function App() {
                           ))}
                         </div>
                       </div>
-
                       <div className="db-divider" />
-
                       <div style={{ flex: 1, minWidth: 280 }}>
                         <div className="db-charts-grid">
                           {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark} />)}
@@ -533,15 +348,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <MainTable
-                    entities={dash.entities}
-                    domainIndGlobal={dash.domainIndGlobal}
-                    domainGlobal={dash.domainGlobal}
-                    onSelectEntity={setSelEntity}
-                    onDownload={downloadExcel}
-                    hasData={true}
-                    dark={dark}
-                  />
+                  <MainTable entities={dash.entities} domainIndGlobal={dash.domainIndGlobal} domainGlobal={dash.domainGlobal} onSelectEntity={setSelEntity} onDownload={downloadExcel} hasData={true} dark={dark} />
                 </>
               )}
             </>
