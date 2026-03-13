@@ -60,11 +60,6 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
   );
 }
 
-// ════════════════════════════════════════════════════════════════════════════════
-//  EASTER EGG: 20 clicks en el botón de modo oscuro/claro durante la misma
-//  sesión (sessionStorage) abren la página del artista en Spotify.
-//  El contador se resetea al cerrar la pestaña. No acumula entre sesiones.
-// ════════════════════════════════════════════════════════════════════════════════
 const EGG_KEY     = "__egg_clicks";
 const EGG_TARGET  = 20;
 const EGG_URL     = "https://open.spotify.com/intl-es/artist/2UZIAOlrnyZmjzt1nuXr9y";
