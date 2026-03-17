@@ -1,0 +1,768 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+/* ═══════════════════════════════════════════════════════
+   RESET & BASE (admin scope)
+   ═══════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { min-height: 100vh; }
+
+body {
+  font-family: 'Outfit', system-ui, sans-serif;
+  background: #D6E8F5;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: #E8EFF7; }
+::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 3px; }
+
+input:focus, select:focus {
+  border-color: #3B6CB7 !important;
+  box-shadow: 0 0 0 3px rgba(59,108,183,0.12) !important;
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════════════════ */
+@keyframes pulse     { 0%,100%{opacity:.4} 50%{opacity:1} }
+@keyframes spin      { to { transform: rotate(360deg); } }
+@keyframes fadeIn    { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes timerPulse{ 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* ═══════════════════════════════════════════════════════
+   TIMER ANIMATIONS (used via inline style `animation` prop)
+   These classes are provided as helpers if needed
+   ═══════════════════════════════════════════════════════ */
+.adm-timer-pulse  { animation: timerPulse 1s infinite; }
+.adm-spin         { animation: spin 1s linear infinite; }
+.adm-fade-in      { animation: fadeIn .4s ease; }
+.adm-slide-down   { animation: slideDown .3s ease; }
+
+/* ═══════════════════════════════════════════════════════
+   SESSION WARNING BANNER
+   ═══════════════════════════════════════════════════════ */
+.adm-session-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  background: linear-gradient(90deg, #B71C1C, #D32F2F);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(183,28,28,0.5);
+  animation: slideDown .3s ease;
+}
+
+.adm-session-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+}
+
+.adm-session-banner__label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.adm-session-banner__timer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+}
+
+.adm-session-banner__timer--critical {
+  animation: timerPulse 1s infinite;
+  color: #FFD54F;
+}
+
+.adm-session-banner__sub {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.adm-session-banner__btn {
+  background: rgba(0,0,0,0.2);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 7px;
+  padding: 5px 14px;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOGIN SCREEN
+   ═══════════════════════════════════════════════════════ */
+.adm-login-root {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: 'Outfit', sans-serif;
+  padding: 20px;
+}
+
+.adm-login-wrap {
+  width: 100%;
+  max-width: 420px;
+  animation: fadeIn .4s ease;
+}
+
+.adm-login-logo-box {
+  width: 170px;
+  height: 140px;
+  border-radius: 22px;
+  margin: 0 auto 16px;
+  background: linear-gradient(135deg, #ccccff, #ffffff, #99ccff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 32px rgba(66,74,87,0.45);
+}
+
+.adm-login-logo-box img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.adm-login-heading {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1A2438;
+  margin: 0 0 4px;
+}
+
+.adm-login-sub {
+  font-size: 13px;
+  color: #5A6A7A;
+}
+
+.adm-login-footer {
+  text-align: center;
+  font-size: 11px;
+  color: #A0B0C0;
+  margin-top: 18px;
+}
+
+/* Attempt warning pill */
+.adm-attempt-warn {
+  margin-bottom: 14px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: #FFF8E1;
+  border: 1px solid #FFB300;
+  font-size: 12px;
+  color: #E65100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Locked state box */
+.adm-locked-box {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #FFEBEE;
+  border: 1.5px solid #EF5350;
+  text-align: center;
+}
+
+.adm-locked-box__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #C62828;
+  margin-bottom: 4px;
+}
+
+.adm-locked-box__body {
+  font-size: 13px;
+  color: #E53935;
+}
+
+.adm-locked-box__timer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+}
+
+/* Error message */
+.adm-error-msg {
+  background: #FEF0F0;
+  border: 1px solid #EF5350;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 13px;
+  color: #EF5350;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Char counter */
+.adm-char-counter {
+  font-size: 10px;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.adm-char-counter--warn  { color: #E65100; }
+.adm-char-counter--error { color: #EF5350; }
+
+/* Password error */
+.adm-pw-error {
+  font-size: 11px;
+  color: #EF5350;
+  margin-top: 5px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   ADMIN PANEL LAYOUT
+   ═══════════════════════════════════════════════════════ */
+.adm-root {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Outfit', sans-serif;
+  padding-bottom: 60px;
+  transition: padding-top .3s;
+}
+
+.adm-header {
+  width: 100%;
+  background: linear-gradient(90deg, #1E2B3A, #2A3E5A);
+  border-bottom: 1px solid #2D3E52;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  flex-shrink: 0;
+}
+
+.adm-header__logo-box {
+  width: 70px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ccccff, #ffffff, #99ccff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-header__logo-box img {
+  width: 70px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.adm-header__title {
+  font-size: 14px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 0.3px;
+}
+
+.adm-header__sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.5);
+}
+
+.adm-header__right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-header__session-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  font-family: 'Outfit', sans-serif;
+  letter-spacing: 0.5px;
+}
+
+.adm-header__dashboard-link {
+  font-size: 12px;
+  color: rgba(255,255,255,0.65);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  background: rgba(255,255,255,.08);
+  border-radius: 7px;
+  border: 1px solid rgba(255,255,255,.15);
+  transition: background .15s;
+}
+
+.adm-header__dashboard-link:hover { background: rgba(255,255,255,.16); }
+
+.adm-header__logout-btn {
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 7px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-family: 'Outfit', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .15s;
+}
+
+.adm-header__logout-btn:hover { background: rgba(255,255,255,.1); }
+
+/* ═══════════════════════════════════════════════════════
+   ADMIN CONTENT AREA
+   ═══════════════════════════════════════════════════════ */
+.adm-content {
+  width: 100%;
+  max-width: 1000px;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   TAB NAV
+   ═══════════════════════════════════════════════════════ */
+.adm-tabs {
+  display: flex;
+  gap: 4px;
+  background: #C8DCF0;
+  border-radius: 13px;
+  padding: 4px;
+}
+
+.adm-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: 'Outfit', sans-serif;
+  color: #5A7A9A;
+  background: transparent;
+}
+
+.adm-tab-btn.active {
+  background: white;
+  color: #1A2438;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CARD (shared panel card)
+   ═══════════════════════════════════════════════════════ */
+.adm-card {
+  background: linear-gradient(145deg, #FFFFFF, #EEF5FD);
+  border: 1px solid #C8D8EE;
+  border-radius: 16px;
+  padding: 24px 28px;
+  box-shadow: 0 4px 24px rgba(59,108,183,0.10);
+}
+
+/* ═══════════════════════════════════════════════════════
+   PERIOD SELECTOR (radio list)
+   ═══════════════════════════════════════════════════════ */
+.adm-period-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.adm-period-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1.5px solid #D0E4F8;
+  background: white;
+  transition: all .12s;
+}
+
+.adm-period-item.selected {
+  border-color: #3B6CB7;
+  background: #EBF3FD;
+}
+
+.adm-period-item__radio {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 2px solid #B0C8E0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-period-item.selected .adm-period-item__radio {
+  border-color: #3B6CB7;
+  background: #3B6CB7;
+}
+
+.adm-period-item__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+}
+
+.adm-period-item__label {
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  color: #5A6A7A;
+  flex: 1;
+}
+
+.adm-period-item.selected .adm-period-item__label {
+  font-weight: 700;
+  color: #1A3E7A;
+}
+
+.adm-period-item__badge {
+  font-size: 9px;
+  background: #E8F0FE;
+  color: #3B6CB7;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   DROP ZONE (file upload)
+   ═══════════════════════════════════════════════════════ */
+.adm-dropzone {
+  border: 2px dashed #A8C0DC;
+  border-radius: 12px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+  background: #FAFCFF;
+}
+
+.adm-dropzone:hover,
+.adm-dropzone.dragging {
+  border-color: #3B6CB7;
+  background: rgba(59,108,183,.06);
+}
+
+.adm-dropzone__label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adm-dropzone__label--default { color: #4A6A8A; }
+.adm-dropzone__label--loading { color: #3B6CB7; }
+.adm-dropzone__label--success { color: #2E7D32; }
+
+.adm-dropzone__hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #90A4AE;
+}
+
+/* ═══════════════════════════════════════════════════════
+   CONFIG SECTION (collapsible)
+   ═══════════════════════════════════════════════════════ */
+.adm-config-toggle {
+  width: 100%;
+  padding: 11px 16px;
+  background: #F0F6FF;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'Outfit', sans-serif;
+  border-radius: 12px 12px 0 0;
+}
+
+.adm-config-body {
+  padding: 16px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: 0 0 12px 12px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PREVIEW RESULT BOX
+   ═══════════════════════════════════════════════════════ */
+.adm-preview-box {
+  background: #EBF5F0;
+  border: 1.5px solid #A8D8C0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  animation: fadeIn .3s ease;
+}
+
+.adm-preview-box__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2E7D5A;
+  margin-bottom: 10px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   ALERT BOXES (error / success)
+   ═══════════════════════════════════════════════════════ */
+.adm-alert {
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+
+.adm-alert--error {
+  background: #FEF0F0;
+  border: 1px solid #EF5350;
+  color: #EF5350;
+}
+
+.adm-alert--success {
+  background: #E8F5E9;
+  border: 1px solid #A5D6A7;
+  color: #2E7D32;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PERIODS LIST (registered periods)
+   ═══════════════════════════════════════════════════════ */
+.adm-period-row {
+  background: white;
+  border: 1px solid #D8E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 6px rgba(59,108,183,0.07);
+}
+
+.adm-period-row__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1A2438;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.adm-period-row__meta {
+  font-size: 11px;
+  color: #5A6A7A;
+  margin-top: 3px;
+}
+
+.adm-period-row__date {
+  font-size: 10px;
+  color: #90A4AE;
+  margin-top: 2px;
+}
+
+/* Skeleton loader */
+.adm-skeleton {
+  height: 76px;
+  border-radius: 12px;
+  background: #D8E8F4;
+  animation: pulse 1.4s infinite;
+}
+
+/* ═══════════════════════════════════════════════════════
+   AUDIT LOG
+   ═══════════════════════════════════════════════════════ */
+.adm-audit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #E0EAF4;
+  box-shadow: 0 1px 4px rgba(59,108,183,0.06);
+  animation: fadeIn .2s ease;
+}
+
+.adm-audit-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-audit-error-box {
+  background: #FEF0F0;
+  border: 1px solid #EF5350;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.adm-audit-error-box__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #C62828;
+  margin-bottom: 6px;
+}
+
+.adm-audit-error-box__msg {
+  font-size: 12px;
+  color: #EF5350;
+  margin-bottom: 10px;
+}
+
+.adm-audit-error-box__hint {
+  font-size: 11px;
+  color: #7A0000;
+  background: #FFF5F5;
+  border-radius: 8px;
+  padding: 10px 12px;
+  line-height: 1.8;
+}
+
+.adm-audit-empty {
+  text-align: center;
+  padding: 44px 20px;
+}
+
+.adm-audit-empty__icon  { font-size: 36px; margin-bottom: 10px; }
+.adm-audit-empty__title { font-size: 14px; font-weight: 700; color: #1A2438; margin-bottom: 6px; }
+.adm-audit-empty__body  { font-size: 12px; color: #5A6A7A; max-width: 320px; margin: 0 auto; line-height: 1.6; }
+
+/* ═══════════════════════════════════════════════════════
+   ADD PERIOD MODAL
+   ═══════════════════════════════════════════════════════ */
+.adm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,20,40,0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  padding: 20px;
+}
+
+.adm-modal {
+  width: 100%;
+  max-width: 460px;
+  animation: fadeIn .2s ease;
+  background: linear-gradient(145deg, #FFFFFF, #EEF5FD);
+  border: 1px solid #C8D8EE;
+  border-radius: 16px;
+  padding: 24px 28px;
+  box-shadow: 0 4px 24px rgba(59,108,183,0.10);
+}
+
+.adm-modal__close-btn {
+  background: #ECEFF1;
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  color: #546E7A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.adm-modal__preview {
+  background: #EBF3FD;
+  border: 1px solid #C8D8EE;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.adm-modal__preview-label {
+  font-size: 10px;
+  color: #5A6A7A;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 4px;
+}
+
+.adm-modal__preview-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1A3E7A;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ═══════════════════════════════════════════════════════
+   FORM LABELS (shared)
+   ═══════════════════════════════════════════════════════ */
+.adm-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5A6A7A;
+  display: block;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   ADMIN FOOTER
+   ═══════════════════════════════════════════════════════ */
+.adm-footer {
+  text-align: center;
+  font-size: 11px;
+  color: #A0B4C8;
+}
+
+/* ═══════════════════════════════════════════════════════
+   LOADING SPINNER (full-page)
+   ═══════════════════════════════════════════════════════ */
+.adm-loading-root {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #C8D8EC;
+  border-top-color: #3B6CB7;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}

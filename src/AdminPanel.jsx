@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import { processExcel } from "./utils";
 
+// ─── Import CSS externo — reemplaza la constante GLOBAL_CSS y el <style> tag ──
+import "./admin.css";
+
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_ANON_KEY,
@@ -54,6 +57,7 @@ async function apiFetch(path, options = {}, token) {
   return json;
 }
 
+// ── Design tokens (kept as JS constants for inline styles that need dynamic values) ──
 const C = {
   bg:     "linear-gradient(135deg, #EEF5FD 0%, #D6E8F5 60%, #C8DCF0 100%)",
   card:   { background: "linear-gradient(145deg,#FFFFFF,#EEF5FD)", border: "1px solid #C8D8EE", borderRadius: 16, padding: "24px 28px", boxShadow: "0 4px 24px rgba(59,108,183,0.10)" },
@@ -74,22 +78,6 @@ function btn(variant = "primary") {
   };
   return { ...v[variant], padding: "9px 20px", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'Outfit',sans-serif", transition: "all .15s", display: "flex", alignItems: "center", gap: 7 };
 }
-
-const GLOBAL_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body, #root { min-height: 100vh; }
-  body { font-family: 'Outfit', system-ui, sans-serif; background: #D6E8F5; }
-  ::-webkit-scrollbar { width: 5px; }
-  ::-webkit-scrollbar-track { background: #E8EFF7; }
-  ::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 3px; }
-  input:focus, select:focus { border-color: #3B6CB7 !important; box-shadow: 0 0 0 3px rgba(59,108,183,0.12) !important; outline: none; }
-  @keyframes pulse    { 0%,100%{opacity:.4} 50%{opacity:1} }
-  @keyframes spin     { to { transform: rotate(360deg); } }
-  @keyframes fadeIn   { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-  @keyframes slideDown{ from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
-  @keyframes timerPulse { 0%,100%{opacity:1} 50%{opacity:.6} }
-`;
 
 const SESSION_EXPIRES_KEY = "__adm_expires_at";
 function getStoredExpiry() {
@@ -143,19 +131,21 @@ function useSessionTimer(onExpire) {
 
 function SessionWarningBanner({ secondsLeft, fmt, onExtend, onLogout }) {
   return (
-    <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 2000, background: "linear-gradient(90deg,#B71C1C,#D32F2F)", padding: "10px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 4px 20px rgba(183,28,28,0.5)", animation: "slideDown .3s ease" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, color: "white" }}>
+    <div className="adm-session-banner">
+      <div className="adm-session-banner__left">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="white" strokeWidth="2"/><polyline points="12 6 12 12 16 14" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>
-        <span style={{ fontSize: 13, fontWeight: 700 }}>
+        <span className="adm-session-banner__label">
           Sesión expira en{" "}
-          <strong style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 16, animation: secondsLeft <= 30 ? "timerPulse 1s infinite" : "none", color: secondsLeft <= 30 ? "#FFD54F" : "white" }}>
+          <strong
+            className={secondsLeft <= 30 ? "adm-session-banner__timer adm-session-banner__timer--critical" : "adm-session-banner__timer"}
+          >
             {fmt(secondsLeft)}
           </strong>
         </span>
-        <span style={{ fontSize: 12, opacity: 0.85 }}> — Cierre automático</span>
+        <span className="adm-session-banner__sub"> — Cierre automático</span>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <button onClick={onLogout} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 7, padding: "5px 14px", color: "white", fontSize: 12, cursor: "pointer", fontFamily: "'Outfit',sans-serif" }}>Cerrar ahora</button>
+        <button onClick={onLogout} className="adm-session-banner__btn">Cerrar ahora</button>
       </div>
     </div>
   );
@@ -208,7 +198,11 @@ function LoginScreen({ onLogin }) {
   };
 
   const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  const pwErr = password.length > 0 && password.length < PW_MIN_LENGTH ? `Mínimo ${PW_MIN_LENGTH} caracteres` : password.length > PW_MAX_LENGTH ? `Máximo ${PW_MAX_LENGTH} caracteres` : "";
+  const pwErr = password.length > 0 && password.length < PW_MIN_LENGTH
+    ? `Mínimo ${PW_MIN_LENGTH} caracteres`
+    : password.length > PW_MAX_LENGTH
+      ? `Máximo ${PW_MAX_LENGTH} caracteres`
+      : "";
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -227,73 +221,100 @@ function LoginScreen({ onLogin }) {
         setError(`Demasiados intentos fallidos. Acceso bloqueado por ${LOCKOUT_MS / 60000} minutos.`);
       } else {
         const rem = MAX_ATTEMPTS - na;
-        setError(err.message === "Invalid login credentials" ? `Credenciales incorrectas. ${rem} intento${rem !== 1 ? "s" : ""} restante${rem !== 1 ? "s" : ""}.` : err.message);
+        setError(err.message === "Invalid login credentials"
+          ? `Credenciales incorrectas. ${rem} intento${rem !== 1 ? "s" : ""} restante${rem !== 1 ? "s" : ""}.`
+          : err.message);
       }
     } finally { setLoading(false); }
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: C.bg, display: "flex", justifyContent: "center", alignItems: "center", fontFamily: "'Outfit',sans-serif", padding: "20px" }}>
-      <div style={{ width: "100%", maxWidth: 420, animation: "fadeIn .4s ease" }}>
+    <div className="adm-login-root">
+      <div className="adm-login-wrap">
         <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <div style={{ width: 170, height: 140, borderRadius: 22, margin: "0 auto 16px", background: "linear-gradient(135deg,#ccccff,#ffffff,#99ccff)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 10px 32px rgba(66,74,87,0.45)" }}>
-            <img src="/logo.svg" style={{ width: 120, height: 120, objectFit: "contain" }} />
+          <div className="adm-login-logo-box">
+            <img src="/logo.svg" alt="Logo" />
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, margin: "0 0 4px" }}>Panel de Administración</h1>
-          <p style={{ fontSize: 13, color: C.lbl }}>Mintel · Indicadores Datos Abiertos</p>
+          <h1 className="adm-login-heading">Panel de Administración</h1>
+          <p className="adm-login-sub">Mintel · Indicadores Datos Abiertos</p>
         </div>
+
         <div style={C.card}>
           {attempts > 0 && !locked && (
-            <div style={{ marginBottom: 14, padding: "9px 13px", borderRadius: 8, background: "#FFF8E1", border: "1px solid #FFB300", fontSize: 12, color: "#E65100", display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="adm-attempt-warn">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
               {MAX_ATTEMPTS - attempts} intento{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} restante{MAX_ATTEMPTS - attempts !== 1 ? "s" : ""} antes del bloqueo
             </div>
           )}
+
           {locked && (
-            <div style={{ marginBottom: 14, padding: "16px", borderRadius: 10, background: "#FFEBEE", border: "1.5px solid #EF5350", textAlign: "center" }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: "#C62828", marginBottom: 4 }}>Acceso bloqueado temporalmente</div>
-              <div style={{ fontSize: 13, color: "#E53935" }}>Demasiados intentos fallidos.<br/>Intenta de nuevo en <strong style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 16 }}>{fmt(lockLeft)}</strong></div>
+            <div className="adm-locked-box">
+              <div className="adm-locked-box__title">Acceso bloqueado temporalmente</div>
+              <div className="adm-locked-box__body">
+                Demasiados intentos fallidos.<br/>
+                Intenta de nuevo en <strong className="adm-locked-box__timer">{fmt(lockLeft)}</strong>
+              </div>
             </div>
           )}
+
           <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Email institucional</label>
-              <input type="email" value={email} required autoFocus disabled={locked} maxLength={60} onChange={e => setEmail(e.target.value.slice(0, 60))} placeholder="admin@mintel.gob.ec" style={{ ...C.input, opacity: locked ? 0.5 : 1, borderColor: email.length >= 55 ? "#FFB300" : "#C8D8E8" }} />
-              {email.length >= 55 && <div style={{ fontSize: 10, color: email.length >= 60 ? "#EF5350" : "#E65100", marginTop: 4, textAlign: "right" }}>{email.length}/60 caracteres</div>}
+              <label className="adm-label">Email institucional</label>
+              <input
+                type="email" value={email} required autoFocus disabled={locked} maxLength={60}
+                onChange={e => setEmail(e.target.value.slice(0, 60))}
+                placeholder="admin@mintel.gob.ec"
+                style={{ ...C.input, opacity: locked ? 0.5 : 1, borderColor: email.length >= 55 ? "#FFB300" : "#C8D8E8" }}
+              />
+              {email.length >= 55 && (
+                <div className={`adm-char-counter ${email.length >= 60 ? "adm-char-counter--error" : "adm-char-counter--warn"}`}>
+                  {email.length}/60 caracteres
+                </div>
+              )}
             </div>
+
             <div>
-              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>Contraseña</label>
+              <label className="adm-label">Contraseña</label>
               <div style={{ position: "relative" }}>
-                <input type={showPw ? "text" : "password"} value={password} required disabled={locked} minLength={PW_MIN_LENGTH} maxLength={PW_MAX_LENGTH} onChange={e => setPassword(e.target.value)} placeholder="Contraseña" style={{ ...C.input, paddingRight: 44, opacity: locked ? 0.5 : 1, borderColor: pwErr ? "#EF5350" : "#C8D8E8" }} />
-                <button type="button" onClick={() => setShowPw(v => !v)} disabled={locked} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: C.lbl, display: "flex", padding: 0 }}>
-                  {showPw ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/></svg>}
+                <input
+                  type={showPw ? "text" : "password"} value={password} required
+                  disabled={locked} minLength={PW_MIN_LENGTH} maxLength={PW_MAX_LENGTH}
+                  onChange={e => setPassword(e.target.value)} placeholder="Contraseña"
+                  style={{ ...C.input, paddingRight: 44, opacity: locked ? 0.5 : 1, borderColor: pwErr ? "#EF5350" : "#C8D8E8" }}
+                />
+                <button type="button" onClick={() => setShowPw(v => !v)} disabled={locked}
+                  style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: C.lbl, display: "flex", padding: 0 }}>
+                  {showPw
+                    ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+                    : <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/></svg>
+                  }
                 </button>
               </div>
-              {pwErr && <div style={{ fontSize: 11, color: "#EF5350", marginTop: 5 }}>{pwErr}</div>}
+              {pwErr && <div className="adm-pw-error">{pwErr}</div>}
             </div>
+
             {error && !locked && (
-              <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350", display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="adm-alert adm-alert--error">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>
                 {error}
               </div>
             )}
-            <button type="submit" disabled={loading || locked || !!pwErr} style={{ ...btn("primary"), justifyContent: "center", padding: "12px", marginTop: 4, opacity: (loading || locked || !!pwErr) ? 0.6 : 1 }}>
+
+            <button type="submit" disabled={loading || locked || !!pwErr}
+              style={{ ...btn("primary"), justifyContent: "center", padding: "12px", marginTop: 4, opacity: (loading || locked || !!pwErr) ? 0.6 : 1 }}>
               {loading ? "Autenticando..." : locked ? `Bloqueado · ${fmt(lockLeft)}` : "Ingresar al panel"}
             </button>
           </form>
         </div>
-        <p style={{ textAlign: "center", fontSize: 11, color: "#A0B0C0", marginTop: 18 }}>Acceso restringido · Solo personal autorizado · Mintel</p>
+
+        <p className="adm-login-footer">Acceso restringido · Solo personal autorizado · Mintel</p>
       </div>
     </div>
   );
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  FIX BUG MODAL: Envuelto en memo() para evitar re-renders del timer del padre.
-//  Sin memo, el setInterval del useSessionTimer re-renderizaba todo el árbol
-//  cada segundo, reseteando los selects del modal a su valor inicial.
-//  Con memo, el modal solo se re-renderiza cuando onAdd u onClose cambian,
-//  y como ambos son useCallback estables, los selects mantienen su valor.
+//  AddPeriodModal — envuelto en memo() para evitar re-renders del timer del padre
 // ════════════════════════════════════════════════════════════════════════════════
 const AddPeriodModal = memo(function AddPeriodModal({ onAdd, onClose }) {
   const pad     = (v) => String(v).padStart(2, "0");
@@ -318,7 +339,7 @@ const AddPeriodModal = memo(function AddPeriodModal({ onAdd, onClose }) {
 
   const DateRow = ({ label, d, setD, m, setM, y, setY }) => (
     <div>
-      <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.7 }}>{label}</label>
+      <label className="adm-label">{label}</label>
       <div style={{ display: "flex", gap: 8 }}>
         <select value={d} onChange={e => setD(e.target.value)} style={{ ...C.input, width: "28%", padding: "9px 10px", cursor: "pointer" }}>
           {days.map(v => <option key={v} value={v}>{v}</option>)}
@@ -334,23 +355,27 @@ const AddPeriodModal = memo(function AddPeriodModal({ onAdd, onClose }) {
   );
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(10,20,40,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(4px)", padding: 20 }} onClick={onClose}>
-      <div style={{ ...C.card, width: "100%", maxWidth: 460, animation: "fadeIn .2s ease" }} onClick={e => e.stopPropagation()}>
+    <div className="adm-modal-backdrop" onClick={onClose}>
+      <div className="adm-modal" onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
           <div>
             <h3 style={{ fontSize: 16, fontWeight: 800, color: C.text, margin: "0 0 4px" }}>Agregar período personalizado</h3>
             <p style={{ fontSize: 12, color: C.lbl, margin: 0 }}>Define el rango de fechas del nuevo período de reporte</p>
           </div>
-          <button onClick={onClose} style={{ background: "#ECEFF1", border: "none", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", color: "#546E7A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>×</button>
+          <button onClick={onClose} className="adm-modal__close-btn">×</button>
         </div>
+
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <DateRow label="Fecha de inicio" d={sd} setD={setSd} m={sm} setM={setSm} y={sy} setY={setSy} />
           <DateRow label="Fecha de fin"    d={ed} setD={setEd} m={em} setM={setEm} y={ey} setY={setEy} />
-          {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "8px 12px", fontSize: 12, color: "#EF5350" }}>{error}</div>}
-          <div style={{ background: "#EBF3FD", border: "1px solid #C8D8EE", borderRadius: 8, padding: "10px 14px" }}>
-            <div style={{ fontSize: 10, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 4 }}>Vista previa de etiqueta</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#1A3E7A", fontFamily: "'JetBrains Mono',monospace" }}>{preview}</div>
+
+          {error && <div className="adm-alert adm-alert--error">{error}</div>}
+
+          <div className="adm-modal__preview">
+            <div className="adm-modal__preview-label">Vista previa de etiqueta</div>
+            <div className="adm-modal__preview-value">{preview}</div>
           </div>
+
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", paddingTop: 4 }}>
             <button onClick={onClose} style={{ ...btn("ghost"), padding: "9px 18px" }}>Cancelar</button>
             <button onClick={handleAdd} style={{ ...btn("success"), padding: "9px 22px" }}>
@@ -380,7 +405,6 @@ function UploadSection({ token, onSuccess }) {
   const [reportTitle, setReportTitle]     = useState("Avance de Indicadores");
   const fileRef = useRef(null);
 
-  // useCallback estable para que memo() del modal no se rompa
   const handleAddPeriod = useCallback((p) => {
     setPeriods(prev => {
       if (prev.find(x => x.label === p.label)) return prev;
@@ -423,44 +447,93 @@ function UploadSection({ token, onSuccess }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Cargar nuevo período</h3>
+
+      {/* Period selector */}
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-          <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, textTransform: "uppercase", letterSpacing: 0.7 }}>Período de reporte</label>
+          <label className="adm-label" style={{ marginBottom: 0 }}>Período de reporte</label>
           <button onClick={() => setShowAddPeriod(true)} style={{ ...btn("ghost"), padding: "5px 12px", fontSize: 11 }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"/></svg>
             Agregar fecha
           </button>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 270, overflowY: "auto", paddingRight: 2 }}>
+        <div className="adm-period-list">
           {periods.map((opt) => {
             const isSel    = opt.label === selected.label;
             const isCustom = !DEFAULT_PERIODS.find(p => p.label === opt.label);
             return (
-              <div key={opt.label} onClick={() => setSelected(opt)} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 8, cursor: "pointer", border: `1.5px solid ${isSel ? "#3B6CB7" : "#D0E4F8"}`, background: isSel ? "#EBF3FD" : "white", transition: "all .12s" }}>
-                <div style={{ width: 16, height: 16, borderRadius: "50%", flexShrink: 0, border: `2px solid ${isSel ? "#3B6CB7" : "#B0C8E0"}`, background: isSel ? "#3B6CB7" : "transparent", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {isSel && <div style={{ width: 6, height: 6, borderRadius: "50%", background: "white" }} />}
+              <div key={opt.label} className={`adm-period-item${isSel ? " selected" : ""}`} onClick={() => setSelected(opt)}>
+                <div className="adm-period-item__radio">
+                  {isSel && <div className="adm-period-item__dot" />}
                 </div>
-                <span style={{ fontSize: 12, fontFamily: "'JetBrains Mono',monospace", fontWeight: isSel ? 700 : 500, color: isSel ? "#1A3E7A" : C.lbl, flex: 1 }}>{opt.label}</span>
-                {isCustom && <span style={{ fontSize: 9, background: "#E8F0FE", color: "#3B6CB7", padding: "2px 7px", borderRadius: 4, fontWeight: 700, letterSpacing: 0.4 }}>NUEVO</span>}
+                <span className="adm-period-item__label">{opt.label}</span>
+                {isCustom && <span className="adm-period-item__badge">NUEVO</span>}
               </div>
             );
           })}
         </div>
       </div>
-      <div onClick={() => fileRef.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); processFile(e.dataTransfer.files[0]); }} style={{ border: `2px dashed ${drag ? "#3B6CB7" : "#A8C0DC"}`, borderRadius: 12, padding: "28px 20px", textAlign: "center", cursor: "pointer", transition: "all .2s", background: drag ? "rgba(59,108,183,.06)" : "#FAFCFF" }}>
+      {/* ── Plantilla descargable ── */}
+      <a
+        href="/FORMATO_PLANTILLA_INDICADORES.xlsx"
+        download="FORMATO_PLANTILLA_INDICADORES.xlsx"
+        style={{
+          display: "flex", alignItems: "center", gap: 10,
+          padding: "11px 16px", borderRadius: 10, textDecoration: "none",
+          background: "linear-gradient(135deg,#E8F5E9,#F1F8F1)",
+          border: "1.5px solid #A5D6A7",
+          transition: "opacity .15s",
+        }}
+        onMouseEnter={e => e.currentTarget.style.opacity = "0.82"}
+        onMouseLeave={e => e.currentTarget.style.opacity = "1"}
+      >
+        <div style={{
+          width: 34, height: 34, borderRadius: 7, flexShrink: 0,
+          background: "linear-gradient(135deg,#1B5E20,#2E7D32)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          boxShadow: "0 2px 8px rgba(46,125,50,0.35)",
+        }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3v13M7 11l5 5 5-5" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            <path d="M5 20h14" stroke="white" strokeWidth="2.2" strokeLinecap="round"/>
+          </svg>
+        </div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: "#1B5E20" }}>
+            Descargar plantilla de ejemplo (.xlsx)
+          </div>
+          <div style={{ fontSize: 11, color: "#4A7A50", marginTop: 2 }}>
+            Formato 2022 con 109 instituciones · incluye hoja «Guía de Llenado»
+          </div>
+        </div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, opacity: 0.5 }}>
+          <path d="M12 3v13M7 11l5 5 5-5" stroke="#1B5E20" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M5 20h14" stroke="#1B5E20" strokeWidth="2.2" strokeLinecap="round"/>
+        </svg>
+      </a>
+      {/* Drop zone */}
+      <div
+        className={`adm-dropzone${drag ? " dragging" : ""}`}
+        onClick={() => fileRef.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={e => { e.preventDefault(); setDrag(false); processFile(e.dataTransfer.files[0]); }}
+      >
         <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{ display: "none" }} onChange={e => processFile(e.target.files[0])} />
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" style={{ margin: "0 auto 10px", display: "block", color: "#2A5AA0" }}>
           <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
           <polyline points="17 8 12 3 7 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
           <line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
         </svg>
-        <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: processing ? "#3B6CB7" : file ? "#2E7D32" : "#4A6A8A" }}>
+        <p className={`adm-dropzone__label adm-dropzone__label--${processing ? "loading" : file ? "success" : "default"}`}>
           {processing ? "⟳ Procesando..." : file ? `✓ ${file.name}` : "Arrastra el archivo Excel aquí o haz clic"}
         </p>
-        <p style={{ margin: "4px 0 0", fontSize: 11, color: C.sub }}>Formatos: .xlsx / .xls</p>
+        <p className="adm-dropzone__hint">Formatos: .xlsx / .xls</p>
       </div>
+
+      {/* Config section */}
       <div style={{ border: "1px solid #D0E4F8", borderRadius: 12, overflow: "hidden" }}>
-        <button onClick={() => setShowConfig(v => !v)} style={{ width: "100%", padding: "11px 16px", background: "#F0F6FF", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: "'Outfit',sans-serif" }}>
+        <button className="adm-config-toggle" onClick={() => setShowConfig(v => !v)}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" stroke="#3B6CB7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" stroke="#3B6CB7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
             <span style={{ fontSize: 13, fontWeight: 700, color: "#1A3E7A" }}>Configuración del reporte de descarga</span>
@@ -468,23 +541,27 @@ function UploadSection({ token, onSuccess }) {
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d={showConfig ? "M2 8L6 4L10 8" : "M2 4L6 8L10 4"} stroke="#3B6CB7" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         {showConfig && (
-          <div style={{ padding: "16px", background: "white", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="adm-config-body">
             <div>
-              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Nombre del archivo descargable</label>
+              <label className="adm-label">Nombre del archivo descargable</label>
               <input value={downloadName} onChange={e => setDownloadName(e.target.value)} placeholder="Reporte_Indicadores" style={C.input} />
-              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>Los usuarios verán: <strong style={{ fontFamily: "'JetBrains Mono',monospace", color: "#1A2438" }}>{safeFilename}.xlsx</strong></div>
+              <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>
+                Los usuarios verán: <strong style={{ fontFamily: "'JetBrains Mono',monospace", color: "#1A2438" }}>{safeFilename}.xlsx</strong>
+              </div>
             </div>
             <div>
-              <label style={{ fontSize: 11, fontWeight: 700, color: C.lbl, display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: 0.6 }}>Título del avance / reporte</label>
+              <label className="adm-label">Título del avance / reporte</label>
               <input value={reportTitle} onChange={e => setReportTitle(e.target.value)} placeholder="Avance de Indicadores" style={C.input} />
               <div style={{ fontSize: 10, color: C.sub, marginTop: 5 }}>Aparecerá como encabezado en el archivo descargado</div>
             </div>
           </div>
         )}
       </div>
+
+      {/* Preview result */}
       {preview && file && (
-        <div style={{ background: "#EBF5F0", border: "1.5px solid #A8D8C0", borderRadius: 10, padding: "14px 16px", animation: "fadeIn .3s ease" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D5A", marginBottom: 10 }}>✓ Excel procesado correctamente</div>
+        <div className="adm-preview-box">
+          <div className="adm-preview-box__title">✓ Excel procesado correctamente</div>
           <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
             {[{ label: "Archivo", value: file.name }, { label: "Entidades", value: preview.totalEntities ?? "?" }, { label: "Indicadores", value: preview.indicators?.length ?? "?" }].map(({ label, value }) => (
               <div key={label}>
@@ -495,11 +572,17 @@ function UploadSection({ token, onSuccess }) {
           </div>
         </div>
       )}
-      {error   && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350" }}>{error}</div>}
-      {success && <div style={{ background: "#E8F5E9", border: "1px solid #A5D6A7", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#2E7D32" }}>{success}</div>}
-      <button onClick={handleUpload} disabled={!preview || uploading} style={{ ...btn("primary"), justifyContent: "center", padding: "12px", opacity: (!preview || uploading) ? 0.5 : 1 }}>
+
+      {error   && <div className="adm-alert adm-alert--error">{error}</div>}
+      {success && <div className="adm-alert adm-alert--success">{success}</div>}
+
+
+
+      <button onClick={handleUpload} disabled={!preview || uploading}
+        style={{ ...btn("primary"), justifyContent: "center", padding: "12px", opacity: (!preview || uploading) ? 0.5 : 1 }}>
         {uploading ? "Guardando período..." : "Guardar período en la base de datos"}
       </button>
+
       {showAddPeriod && <AddPeriodModal onAdd={handleAddPeriod} onClose={handleCloseModal} />}
     </div>
   );
@@ -526,19 +609,30 @@ function PeriodsList({ token, refreshKey }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Períodos registrados {!loading && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: C.lbl }}>({periods.length})</span>}</h3>
-      {error && <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 8, padding: "9px 13px", fontSize: 13, color: "#EF5350" }}>{error}</div>}
-      {loading && [1,2,3].map(i => <div key={i} style={{ height: 76, borderRadius: 12, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}
-      {!loading && periods.length === 0 && <div style={{ textAlign: "center", padding: "40px 20px", color: C.lbl, fontSize: 13 }}>No hay períodos cargados. Usa "Cargar Excel" para agregar el primero.</div>}
+      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>
+        Períodos registrados{" "}
+        {!loading && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 500, color: C.lbl }}>({periods.length})</span>}
+      </h3>
+      {error && <div className="adm-alert adm-alert--error">{error}</div>}
+      {loading && [1,2,3].map(i => <div key={i} className="adm-skeleton" />)}
+      {!loading && periods.length === 0 && (
+        <div style={{ textAlign: "center", padding: "40px 20px", color: C.lbl, fontSize: 13 }}>
+          No hay períodos cargados. Usa "Cargar Excel" para agregar el primero.
+        </div>
+      )}
       {!loading && periods.map((p) => (
-        <div key={p.id} style={{ background: "white", border: "1px solid #D8E8F0", borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", boxShadow: "0 1px 6px rgba(59,108,183,0.07)" }}>
+        <div key={p.id} className="adm-period-row">
           <div style={{ flex: 1, minWidth: 180 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.text, fontFamily: "'JetBrains Mono',monospace" }}>{p.period_label}</div>
-            <div style={{ fontSize: 11, color: C.lbl, marginTop: 3 }}>{p.filename} · {p.total_entities ?? "?"} entidades</div>
-            <div style={{ fontSize: 10, color: C.sub, marginTop: 2 }}>Actualizado: {new Date(p.updated_at).toLocaleString("es-EC")} · {p.uploaded_by_email || "admin"}</div>
+            <div className="adm-period-row__label">{p.period_label}</div>
+            <div className="adm-period-row__meta">{p.filename} · {p.total_entities ?? "?"} entidades</div>
+            <div className="adm-period-row__date">Actualizado: {new Date(p.updated_at).toLocaleString("es-EC")} · {p.uploaded_by_email || "admin"}</div>
           </div>
-          <button onClick={() => handleDelete(p.id, p.period_label)} disabled={deleting === p.id} style={{ ...btn("danger"), padding: "7px 12px", fontSize: 12, opacity: deleting === p.id ? 0.5 : 1 }}>
-            {deleting === p.id ? "..." : <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polyline points="3 6 5 6 21 6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M19 6l-1 14H6L5 6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M10 11v6M14 11v6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M9 6V4h6v2" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>}
+          <button onClick={() => handleDelete(p.id, p.period_label)} disabled={deleting === p.id}
+            style={{ ...btn("danger"), padding: "7px 12px", fontSize: 12, opacity: deleting === p.id ? 0.5 : 1 }}>
+            {deleting === p.id
+              ? "..."
+              : <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><polyline points="3 6 5 6 21 6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M19 6l-1 14H6L5 6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M10 11v6M14 11v6" stroke="white" strokeWidth="2" strokeLinecap="round"/><path d="M9 6V4h6v2" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>
+            }
           </button>
         </div>
       ))}
@@ -547,9 +641,9 @@ function PeriodsList({ token, refreshKey }) {
 }
 
 function AuditLog({ token }) {
-  const [logs, setLogs]     = useState([]);
+  const [logs, setLogs]       = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState("");
+  const [error, setError]     = useState("");
 
   const actionColors = { upload: "#1B5E20", delete: "#B71C1C", login: "#0D47A1" };
   const actionBg     = { upload: "#E8F5E9", delete: "#FFEBEE", login: "#E3F2FD" };
@@ -570,31 +664,45 @@ function AuditLog({ token }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text }}>Registro de actividad</h3>
-        {!loading && logs.length > 0 && <span style={{ fontSize: 11, color: C.lbl, background: "#EEF5FD", padding: "3px 10px", borderRadius: 20, border: "1px solid #C8D8EE" }}>Últimas {logs.length} acciones</span>}
+        {!loading && logs.length > 0 && (
+          <span style={{ fontSize: 11, color: C.lbl, background: "#EEF5FD", padding: "3px 10px", borderRadius: 20, border: "1px solid #C8D8EE" }}>
+            Últimas {logs.length} acciones
+          </span>
+        )}
       </div>
+
       {error && (
-        <div style={{ background: "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, padding: "14px 16px" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#C62828", marginBottom: 6 }}>No se pudo cargar el registro</div>
-          <div style={{ fontSize: 12, color: "#EF5350", marginBottom: 10 }}>{error}</div>
-          <div style={{ fontSize: 11, color: "#7A0000", background: "#FFF5F5", borderRadius: 8, padding: "10px 12px", lineHeight: 1.8 }}><strong>Solución:</strong> Ejecuta el archivo <code>security_fixes.sql</code> en Supabase → SQL Editor.</div>
+        <div className="adm-audit-error-box">
+          <div className="adm-audit-error-box__title">No se pudo cargar el registro</div>
+          <div className="adm-audit-error-box__msg">{error}</div>
+          <div className="adm-audit-error-box__hint">
+            <strong>Solución:</strong> Ejecuta el archivo <code>security_fixes.sql</code> en Supabase → SQL Editor.
+          </div>
         </div>
       )}
-      {loading && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{[1,2,3,4].map(i => <div key={i} style={{ height: 58, borderRadius: 10, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}</div>}
+
+      {loading && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {[1,2,3,4].map(i => <div key={i} style={{ height: 58, borderRadius: 10, background: "#D8E8F4", animation: "pulse 1.4s infinite" }} />)}
+        </div>
+      )}
+
       {!loading && !error && logs.length === 0 && (
-        <div style={{ textAlign: "center", padding: "44px 20px" }}>
-          <div style={{ fontSize: 36, marginBottom: 10 }}>📋</div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 6 }}>Sin actividad registrada</div>
-          <div style={{ fontSize: 12, color: C.lbl, maxWidth: 320, margin: "0 auto", lineHeight: 1.6 }}>El registro se llenará automáticamente al cargar o eliminar períodos.</div>
+        <div className="adm-audit-empty">
+          <div className="adm-audit-empty__icon">📋</div>
+          <div className="adm-audit-empty__title">Sin actividad registrada</div>
+          <div className="adm-audit-empty__body">El registro se llenará automáticamente al cargar o eliminar períodos.</div>
         </div>
       )}
+
       {!loading && logs.map((log) => {
         const color = actionColors[log.action] || "#37474F";
         const bg    = actionBg[log.action]     || "#ECEFF1";
         const icon  = actionIcons[log.action]  || "M12 5v14M5 12h14";
         const label = actionLabels[log.action] || log.action?.toUpperCase();
         return (
-          <div key={log.id} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px", borderRadius: 10, background: "white", border: "1px solid #E0EAF4", boxShadow: "0 1px 4px rgba(59,108,183,0.06)", animation: "fadeIn .2s ease" }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, background: bg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div key={log.id} className="adm-audit-row">
+            <div className="adm-audit-icon" style={{ background: bg }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d={icon} stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -647,56 +755,67 @@ export default function AdminPanel() {
   ];
 
   if (checking) {
-    return (<><style>{GLOBAL_CSS}</style><div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ width: 32, height: 32, border: "3px solid #C8D8EC", borderTopColor: "#3B6CB7", borderRadius: "50%", animation: "spin 1s linear infinite" }} /></div></>);
+    return (
+      <div className="adm-loading-root">
+        <div className="adm-spinner" />
+      </div>
+    );
   }
 
   if (!session) {
-    return (<><style>{GLOBAL_CSS}</style><LoginScreen onLogin={s => setSession(s)} /></>);
+    return <LoginScreen onLogin={s => setSession(s)} />;
   }
 
   return (
     <>
-      <style>{GLOBAL_CSS}</style>
       {showWarning && <SessionWarningBanner secondsLeft={secondsLeft} fmt={fmt} onExtend={resetTimer} onLogout={handleLogout} />}
-      <div style={{ minHeight: "100vh", background: C.bg, display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "'Outfit',sans-serif", color: C.text, paddingTop: showWarning ? 44 : 0, paddingBottom: 60, transition: "padding-top .3s" }}>
+
+      <div className="adm-root" style={{ paddingTop: showWarning ? 44 : 0 }}>
         <header style={C.header}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ width: 70, height: 34, borderRadius: 9, background: "linear-gradient(135deg,#ccccff,#ffffff,#99ccff)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <img src="/logo.svg" style={{ width: 70, height: 26, objectFit: "contain" }} />
+            <div className="adm-header__logo-box">
+              <img src="/logo.svg" alt="Logo" />
             </div>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "white", letterSpacing: 0.3 }}>Administrador</div>
-              <div style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>Panel de Administración</div>
+              <div className="adm-header__title">Administrador</div>
+              <div className="adm-header__sub">Panel de Administración</div>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: "white", fontFamily: "'Outfit', sans-serif", letterSpacing: 0.5 }}>Sesión expira en:</span>
+          <div className="adm-header__right">
+            <span className="adm-header__session-label">Sesión expira en:</span>
             <HeaderTimer secondsLeft={secondsLeft} fmt={fmt} />
-            <a href="/" style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", textDecoration: "none", display: "flex", alignItems: "center", gap: 6, padding: "6px 13px", background: "rgba(255,255,255,.08)", borderRadius: 7, border: "1px solid rgba(255,255,255,.15)", transition: "background .15s" }} onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,.16)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,.08)"}>
+            <a href="/" className="adm-header__dashboard-link">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
               Dashboard
             </a>
-            <button onClick={handleLogout} style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 7, padding: "6px 14px", cursor: "pointer", fontFamily: "'Outfit',sans-serif", display: "flex", alignItems: "center", gap: 6, transition: "background .15s" }} onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,.1)"} onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+            <button onClick={handleLogout} className="adm-header__logout-btn">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               Cerrar sesión
             </button>
           </div>
         </header>
-        <div style={{ width: "100%", maxWidth: 1000, padding: "32px 24px", display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", gap: 4, background: "#C8DCF0", borderRadius: 13, padding: 4 }}>
+
+        <div className="adm-content">
+          <div className="adm-tabs">
             {TABS.map(tab => (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, padding: "10px 12px", border: "none", borderRadius: 10, background: activeTab === tab.id ? "white" : "transparent", color: activeTab === tab.id ? C.text : "#5A7A9A", fontWeight: activeTab === tab.id ? 700 : 500, fontSize: 13, cursor: "pointer", transition: "all .15s", boxShadow: activeTab === tab.id ? "0 2px 10px rgba(0,0,0,.08)" : "none", fontFamily: "'Outfit',sans-serif" }}>
+              <button
+                key={tab.id}
+                className={`adm-tab-btn${activeTab === tab.id ? " active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d={tab.icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 {tab.label}
               </button>
             ))}
           </div>
+
           <div style={C.card}>
             {activeTab === "upload"  && <UploadSection token={token} onSuccess={() => { setRefreshKey(k => k + 1); setActiveTab("periods"); }} />}
             {activeTab === "periods" && <PeriodsList   token={token} refreshKey={refreshKey} />}
             {activeTab === "audit"   && <AuditLog      token={token} />}
           </div>
-          <div style={{ textAlign: "center", fontSize: 11, color: "#A0B4C8" }}>
+
+          <div className="adm-footer">
             Sesión activa · Ministerio de Telecomunicaciones y de la Sociedad de la Información
           </div>
         </div>

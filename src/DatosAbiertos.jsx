@@ -1,12 +1,14 @@
 import { useState, useCallback, useRef } from "react";
 import * as XLSX from "xlsx";
 import { DOMAINS, DCFG, CLR_OK, CLR_MID, CLR_WARN, CLR_NA } from "./constants";
-import { getStyles } from "./styles";
 import { useCKANData } from "./portalCards";
 import { usePeriodsData } from "./usePeriodsData";
 import { PortalSection } from "./specialtyCards";
 import { DiamondChart, RadarModal, DomainGaugeChart } from "./charts";
 import { MainTable, EntityModal } from "./tableComponents";
+
+// ─── Import CSS externo — reemplaza la inyección dinámica de getStyles() ───
+import "./dashboard.css";
 
 function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
   const [open, setOpen] = useState(false);
@@ -60,9 +62,9 @@ function PeriodFilterBar({ periods, selectedId, onSelect, loading, dark }) {
   );
 }
 
-const EGG_KEY     = "__egg_clicks";
-const EGG_TARGET  = 50;
-const EGG_URL     = "https://n9.cl/69h8pp";
+const EGG_KEY    = "__egg_clicks";
+const EGG_TARGET = 50;
+const EGG_URL    = "https://n9.cl/69h8pp";
 
 function DarkModeToggle({ dark, onToggle }) {
   const handleClick = () => {
@@ -177,7 +179,7 @@ function buildExcel(dash, activePeriod) {
   }
   calcRows.push(["", "PROMEDIO GENERAL", "", +(dash.globalPct?.toFixed(4) ?? "")]);
 
-  const wsCalc   = XLSX.utils.aoa_to_sheet(calcRows);
+  const wsCalc    = XLSX.utils.aoa_to_sheet(calcRows);
   const calcRange = XLSX.utils.decode_range(wsCalc["!ref"] || "A1");
 
   for (let R = calcRange.s.r; R <= calcRange.e.r; R++) {
@@ -235,131 +237,150 @@ function buildExcel(dash, activePeriod) {
   XLSX.writeFile(wb, `${downloadName}.xlsx`, { cellStyles: true });
 }
 
-export default function App() {
+export default function DatosAbiertos() {
   const [selEntity, setSelEntity] = useState(null);
   const [dark,      setDark]      = useState(false);
   const [radarOpen, setRadarOpen] = useState(false);
 
   const ckan = useCKANData();
 
-  const { periods, loadingPeriods, errorPeriods, dash, activePeriod, loadingActive, errorActive, selectedId, selectPeriod } = usePeriodsData();
+  const {
+    periods, loadingPeriods, errorPeriods,
+    dash, activePeriod, loadingActive, errorActive,
+    selectedId, selectPeriod,
+  } = usePeriodsData();
 
   const c001Ind   = dash?.indicators?.find(i => i.code === "C-001");
   const c001Count = (c001Ind && dash?.entities)
-    ? dash.entities.filter(e => { const cell = e.cells[`CONTEXTO_${c001Ind.row}`]; return cell && !cell.na && cell.isBool && cell.boolVal === "SI"; }).length
+    ? dash.entities.filter(e => {
+        const cell = e.cells[`CONTEXTO_${c001Ind.row}`];
+        return cell && !cell.na && cell.isBool && cell.boolVal === "SI";
+      }).length
     : (dash?.portafoliosPlanificados ?? 0);
 
   const downloadExcel = useCallback(() => { buildExcel(dash, activePeriod); }, [dash, activePeriod]);
 
+  // ── Dark mode: add/remove class on <body> so CSS variables kick in ──────
+  const handleToggleDark = () => {
+    setDark(d => {
+      const next = !d;
+      document.body.classList.toggle("dark-mode", next);
+      return next;
+    });
+  };
+
   return (
-    <>
-      <style>{getStyles(dark)}</style>
-      <div className="db-root">
-        <main className="db-main">
+    <div className="db-root">
+      <main className="db-main">
 
-          {loadingPeriods && (
-            <div style={{ padding: "60px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
-              <div style={{ width: 62, height: 62, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 14px", animation: "spin 1s linear infinite" }} />
-              Cargando datos...
-            </div>
-          )}
-
-          {errorPeriods && !loadingPeriods && (
-            <div style={{ padding: 20, background: dark ? "#2A0E0E" : "#FEF0F0", border: "1px solid #EF5350", borderRadius: 12, color: "#EF5350", fontSize: 13, textAlign: "center" }}>
-              Error al conectar con el servidor: {errorPeriods}
-            </div>
-          )}
-
-          {!loadingPeriods && !errorPeriods && periods.length === 0 && (
-            <div className="db-empty">
-              <h2 style={{ fontWeight: 700, color: dark ? "#7A9AB8" : "#37474F", fontSize: 22, margin: "8px 0" }}>Sin datos disponibles</h2>
-              <p style={{ color: dark ? "#4A6A80" : "#90A4AE", fontSize: 14, maxWidth: 400, lineHeight: 1.6 }}>El administrador aún no ha cargado ningún período de reporte.</p>
-              <a href="/admin" target="_blank" rel="noopener noreferrer" style={{ marginTop: 20, display: "inline-flex", alignItems: "center", gap: 8, background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", color: "white", padding: "10px 24px", borderRadius: 10, textDecoration: "none", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 14px rgba(59,108,183,0.35)" }}>
-                Ir al Panel de Administración →
-              </a>
-              <div style={{ width: "100%", maxWidth: 1600, marginTop: 32 }}>
-                <PortalSection dark={dark} ckan={ckan} />
-              </div>
-            </div>
-          )}
-
-          {!loadingPeriods && periods.length > 0 && (
-            <>
-              <PortalSection dark={dark} ckan={ckan} />
-              <PeriodFilterBar periods={periods} selectedId={selectedId} onSelect={selectPeriod} loading={loadingPeriods} dark={dark} />
-
-              {loadingActive && (
-                <div style={{ padding: "40px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
-                  <div style={{ width: 42, height: 42, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 12px", animation: "spin 1s linear infinite" }} />
-                  Cargando período...
-                </div>
-              )}
-
-              {errorActive && !loadingActive && (
-                <div style={{ padding: 16, background: dark ? "#2A0E0E" : "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, color: "#EF5350", fontSize: 13 }}>
-                  Error al cargar el período: {errorActive}
-                </div>
-              )}
-
-              {dash && !loadingActive && (
-                <>
-                  <div className="db-top-panel" style={{ flexDirection: "column", gap: 20 }}>
-                    <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start", width: "100%" }}>
-                      <div className="db-radar-col" style={{ flexShrink: 0 }}>
-                        <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
-                        <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#60676b", marginBottom: 4 }}>
-                          {c001Count} inst. con responsable · {dash.totalEntities} totales
-                        </div>
-                        <DiamondChart domainData={dash.radarDomainGlobal} size={280} dark={dark} onClick={() => setRadarOpen(true)} />
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: 12 }}>
-                          {DOMAINS.map(d => (
-                            <div key={d} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                              <div style={{ width: 9, height: 9, borderRadius: 2, background: DCFG[d].color, flexShrink: 0 }} />
-                              <span style={{ fontSize: 10, color: dark ? "#7A9AB8" : "#5A6A7A", fontWeight: 500 }}>{d}</span>
-                              <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, color: DCFG[d].color }}>
-                                {dash.radarDomainGlobal[d] != null ? `${dash.radarDomainGlobal[d].toFixed(1)}%` : "—"}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="db-divider" />
-                      <div style={{ flex: 1, minWidth: 280 }}>
-                        <div className="db-charts-grid">
-                          {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark} />)}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", padding: "0 4px" }}>
-                    <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-                      {[[CLR_OK, "Cumplido"], [CLR_MID, "Parcialmente cumplido"], [CLR_WARN, "Sin cumplir"], [CLR_NA, "N/A"]].map(([c, l]) => (
-                        <div key={l} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <div style={{ width: 12, height: 12, borderRadius: "50%", background: c, flexShrink: 0 }} />
-                          <span style={{ fontSize: 11, color: dark ? "#7A9AB8" : "#5A6A7A" }}>{l}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <MainTable entities={dash.entities} domainIndGlobal={dash.domainIndGlobal} domainGlobal={dash.domainGlobal} onSelectEntity={setSelEntity} onDownload={downloadExcel} hasData={true} dark={dark} />
-                </>
-              )}
-            </>
-          )}
-        </main>
-
-        <EntityModal entity={selEntity} domainIndGlobal={dash?.domainIndGlobal} onClose={() => setSelEntity(null)} dark={dark} />
-
-        {radarOpen && dash && (
-          <RadarModal indicatorData={dash.radarIndicatorGlobal} totalCount={dash.radarCount} dark={dark} onClose={() => setRadarOpen(false)} />
+        {loadingPeriods && (
+          <div style={{ padding: "60px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
+            <div style={{ width: 62, height: 62, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 14px", animation: "spin 1s linear infinite" }} />
+            Cargando datos...
+          </div>
         )}
 
-        <DarkModeToggle dark={dark} onToggle={() => setDark(d => !d)} />
+        {errorPeriods && !loadingPeriods && (
+          <div style={{ padding: 20, background: dark ? "#2A0E0E" : "#FEF0F0", border: "1px solid #EF5350", borderRadius: 12, color: "#EF5350", fontSize: 13, textAlign: "center" }}>
+            Error al conectar con el servidor: {errorPeriods}
+          </div>
+        )}
 
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      </div>
-    </>
+        {!loadingPeriods && !errorPeriods && periods.length === 0 && (
+          <div className="db-empty">
+            <h2 style={{ fontWeight: 700, color: dark ? "#7A9AB8" : "#37474F", fontSize: 22, margin: "8px 0" }}>Sin datos disponibles</h2>
+            <p style={{ color: dark ? "#4A6A80" : "#90A4AE", fontSize: 14, maxWidth: 400, lineHeight: 1.6 }}>El administrador aún no ha cargado ningún período de reporte.</p>
+            <a href="/admin" target="_blank" rel="noopener noreferrer" style={{ marginTop: 20, display: "inline-flex", alignItems: "center", gap: 8, background: "linear-gradient(135deg,#2A5AA0,#3B6CB7)", color: "white", padding: "10px 24px", borderRadius: 10, textDecoration: "none", fontSize: 14, fontWeight: 700, boxShadow: "0 4px 14px rgba(59,108,183,0.35)" }}>
+              Ir al Panel de Administración →
+            </a>
+            <div style={{ width: "100%", maxWidth: 1600, marginTop: 32 }}>
+              <PortalSection dark={dark} ckan={ckan} />
+            </div>
+          </div>
+        )}
+
+        {!loadingPeriods && periods.length > 0 && (
+          <>
+            <PortalSection dark={dark} ckan={ckan} />
+            <PeriodFilterBar periods={periods} selectedId={selectedId} onSelect={selectPeriod} loading={loadingPeriods} dark={dark} />
+
+            {loadingActive && (
+              <div style={{ padding: "40px 20px", textAlign: "center", color: dark ? "#5A7A9A" : "#7A9AB8" }}>
+                <div style={{ width: 42, height: 42, border: `3px solid ${dark ? "#1E3048" : "#C8D8EC"}`, borderTopColor: "#3B6CB7", borderRadius: "50%", margin: "0 auto 12px", animation: "spin 1s linear infinite" }} />
+                Cargando período...
+              </div>
+            )}
+
+            {errorActive && !loadingActive && (
+              <div style={{ padding: 16, background: dark ? "#2A0E0E" : "#FEF0F0", border: "1px solid #EF5350", borderRadius: 10, color: "#EF5350", fontSize: 13 }}>
+                Error al cargar el período: {errorActive}
+              </div>
+            )}
+
+            {dash && !loadingActive && (
+              <>
+                <div className="db-top-panel" style={{ flexDirection: "column", gap: 20 }}>
+                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-start", width: "100%" }}>
+                    <div className="db-radar-col" style={{ flexShrink: 0 }}>
+                      <div style={{ fontSize: 14, color: dark ? "#5A7A9A" : "#2f3031", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>Cumplimiento Global</div>
+                      <div style={{ fontSize: 11, color: dark ? "#5A7A9A" : "#60676b", marginBottom: 4 }}>
+                        {c001Count} inst. con responsable · {dash.totalEntities} totales
+                      </div>
+                      <DiamondChart domainData={dash.radarDomainGlobal} size={280} dark={dark} onClick={() => setRadarOpen(true)} />
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", justifyContent: "center", marginTop: 12 }}>
+                        {DOMAINS.map(d => (
+                          <div key={d} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                            <div style={{ width: 9, height: 9, borderRadius: 2, background: DCFG[d].color, flexShrink: 0 }} />
+                            <span style={{ fontSize: 10, color: dark ? "#7A9AB8" : "#5A6A7A", fontWeight: 500 }}>{d}</span>
+                            <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, color: DCFG[d].color }}>
+                              {dash.radarDomainGlobal[d] != null ? `${dash.radarDomainGlobal[d].toFixed(1)}%` : "—"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="db-divider" />
+                    <div style={{ flex: 1, minWidth: 280 }}>
+                      <div className="db-charts-grid">
+                        {DOMAINS.map(d => <DomainGaugeChart key={d} domain={d} dash={dash} dark={dark} />)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", padding: "0 4px" }}>
+                  <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+                    {[[CLR_OK, "Cumplido"], [CLR_MID, "Parcialmente cumplido"], [CLR_WARN, "Sin cumplir"], [CLR_NA, "N/A"]].map(([c, l]) => (
+                      <div key={l} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 12, height: 12, borderRadius: "50%", background: c, flexShrink: 0 }} />
+                        <span style={{ fontSize: 11, color: dark ? "#7A9AB8" : "#5A6A7A" }}>{l}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <MainTable
+                  entities={dash.entities}
+                  domainIndGlobal={dash.domainIndGlobal}
+                  domainGlobal={dash.domainGlobal}
+                  onSelectEntity={setSelEntity}
+                  onDownload={downloadExcel}
+                  hasData={true}
+                  dark={dark}
+                />
+              </>
+            )}
+          </>
+        )}
+      </main>
+
+      <EntityModal entity={selEntity} domainIndGlobal={dash?.domainIndGlobal} onClose={() => setSelEntity(null)} dark={dark} />
+
+      {radarOpen && dash && (
+        <RadarModal indicatorData={dash.radarIndicatorGlobal} totalCount={dash.radarCount} dark={dark} onClose={() => setRadarOpen(false)} />
+      )}
+
+      <DarkModeToggle dark={dark} onToggle={handleToggleDark} />
+    </div>
   );
-}
+} 

@@ -1,11 +1,27 @@
 import { useState } from "react";
 import { DCFG, DOMAINS, CODE_DESC, DOMAIN_CHART_LABELS, CODE_SHORT } from "./constants";
 import { pctColor, getInstLink, detectPortafolioRow } from "./utils";
+import "./charts.css";
+
+// ── Domain color helper (maps letter → CSS variable name) ──────────────────
+const DOMAIN_LETTER_COLOR = {
+  C: "var(--color-contexto)",
+  D: "var(--color-datos)",
+  I: "var(--color-impacto)",
+  U: "var(--color-uso)",
+};
+
+function domainColor(codeOrKey) {
+  // Accept full domain name ("CONTEXTO") or code letter ("C")
+  if (codeOrKey.length > 1) {
+    const map = { CONTEXTO: "var(--color-contexto)", DADOS: "var(--color-dados)", DATOS: "var(--color-datos)", IMPACTO: "var(--color-impacto)", USO: "var(--color-uso)" };
+    return map[codeOrKey] || DCFG[codeOrKey]?.color || "#3B6CB7";
+  }
+  return DOMAIN_LETTER_COLOR[codeOrKey] || "#3B6CB7";
+}
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  sortCodesByOrder — ordena los códigos de indicadores secuencialmente.
-//  Orden: primero por dominio (C→D→I→U), luego por número (001, 002, 003...).
-//  Esto garantiza C-001, C-002, C-003, D-001, D-002... en el RadarChart.
+//  sortCodesByOrder
 // ════════════════════════════════════════════════════════════════════════════════
 function sortCodesByOrder(codes) {
   const domainOrder = { C: 0, D: 1, I: 2, U: 3 };
@@ -32,12 +48,10 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
 
   const domainKeys = ["CONTEXTO", "DATOS", "IMPACTO", "USO"];
   const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
-
   const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 
   const levels = [1, 0.75, 0.5, 0.25];
   const gridStroke = dark ? "#253545" : "#C8D4E0";
-
   const levelFills = dark
     ? ["#1A2A3C", "#162030", "#121A28", "#0E1520"]
     : ["#E0E8F2", "#E8EEF8", "#EFF4FA", "#F5F8FC"];
@@ -46,9 +60,6 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
     const v = Math.min(Math.max((domainData[d] ?? 0) / 100, 0), 1);
     return pt(angles[i], maxR * v);
   });
-
-  const allVals = domainKeys.map(d => domainData[d]).filter(v => v != null);
-  const globalAvg = allVals.length > 0 ? allVals.reduce((a, b) => a + b, 0) / allVals.length : null;
 
   const hovTooltip = hov ? (() => {
     const idx = domainKeys.indexOf(hov);
@@ -62,11 +73,7 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
   })() : null;
 
   return (
-    <div
-      onClick={onClick}
-      style={{ cursor: "pointer", display: "inline-flex", flexDirection: "column", alignItems: "center" }}
-      title="Clic para ver detalle por indicador"
-    >
+    <div className="chart-diamond-wrap" onClick={onClick} title="Clic para ver detalle por indicador">
       <svg
         width={svgW} height={svgH}
         viewBox={`0 0 ${svgW} ${svgH}`}
@@ -77,12 +84,10 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
             points={angles.map(a => pt(a, maxR * lv)).map(([x, y]) => `${x},${y}`).join(" ")}
             fill={levelFills[li]} stroke={gridStroke} strokeWidth=".7" />
         ))}
-
         {angles.map((a, i) => {
           const [ex, ey] = pt(a, maxR);
           return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
         })}
-
         <polygon
           points={dataPoints.map(([x, y]) => `${x},${y}`).join(" ")}
           fill="rgba(59,108,183,0.18)" stroke="#3B6CB7" strokeWidth="2"
@@ -107,9 +112,7 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
               )}
               <text x={lx} y={ly} textAnchor={anchor}
                 fontSize={isH ? "10" : "9"} fontWeight="800"
-                fill={color} fontFamily="'Outfit',sans-serif">
-                {d}
-              </text>
+                fill={color} fontFamily="'Outfit',sans-serif">{d}</text>
               <text x={lx} y={ly + 14} textAnchor={anchor}
                 fontSize="9" fontWeight="700"
                 fill={dark ? "#8AAAC0" : "#445566"} fontFamily="'JetBrains Mono',monospace">
@@ -137,18 +140,14 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
             <g style={{ pointerEvents: "none" }}>
               <line x1={px} y1={py} x2={bx + boxW} y2={by + boxH / 2}
                 stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".45" />
-              <rect x={bx + 2} y={by + 3} width={boxW} height={boxH} rx={7}
-                fill="rgba(0,0,0,0.22)" />
+              <rect x={bx + 2} y={by + 3} width={boxW} height={boxH} rx={7} fill="rgba(0,0,0,0.22)" />
               <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
                 fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
               <rect x={bx} y={by} width={boxW} height={boxH} rx={7}
                 fill="none" stroke={color} strokeWidth="1.3" opacity=".6" />
-              <rect x={bx + 1} y={by} width={boxW - 2} height={4} rx={3}
-                fill={color} opacity=".85" />
+              <rect x={bx + 1} y={by} width={boxW - 2} height={4} rx={3} fill={color} opacity=".85" />
               <text x={bx + 10} y={by + 18} fontSize="9" fontWeight="800"
-                fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">
-                {hd}
-              </text>
+                fill={color} fontFamily="'Outfit',sans-serif" letterSpacing=".4">{hd}</text>
               <text x={bx + 10} y={by + 34} fontSize="13" fontWeight="900"
                 fill="rgba(220,238,255,0.95)" fontFamily="'JetBrains Mono',monospace">
                 {pct != null ? `${pct.toFixed(1)}%` : "—"}
@@ -162,31 +161,24 @@ export function DiamondChart({ domainData, size = 300, dark, onClick }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  RadarChartSVG — spider chart SVG
-//
-//  CORRECCIÓN: Los códigos se ordenan secuencialmente (C-001, C-002, D-001...)
-//  usando sortCodesByOrder()
+//  RadarChartSVG
 // ════════════════════════════════════════════════════════════════════════════════
 function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCode, setHoveredCode }) {
   const PAD = 80, svgW = size + PAD * 2, svgH = size + PAD * 2;
   const cx = svgW / 2, cy = svgH / 2, maxR = size / 2;
 
-  //ordenar códigos secuencialmente
   const rawCodes = Object.keys(indicatorData || {});
   const codes = sortCodesByOrder(rawCodes);
   const n = codes.length;
   if (!n) return null;
 
   const angles = codes.map((_, i) => (i / n) * 2 * Math.PI - Math.PI / 2);
-
   const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   const levels = [1, .75, .5, .25];
   const gridStroke = dark ? "#253545" : "#C8D4E0";
   const levelFills = dark
     ? ["#1A2A3C", "#162030", "#121A28", "#0E1520"]
     : ["#E0E8F2", "#E8EEF8", "#EFF4FA", "#F5F8FC"];
-
-  const dc = { C: DCFG.CONTEXTO.color, D: DCFG.DATOS.color, I: DCFG.IMPACTO.color, U: DCFG.USO.color };
 
   const dpts = codes.map((code, i) => {
     const v = Math.min(Math.max((indicatorData[code] ?? 0) / 100, 0), 1);
@@ -218,7 +210,7 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
     >
       {levels.map((lv, li) => (
         <polygon key={lv}
-          points={angles.map(a => pt(a, maxR * lv)).map(([x,y]) => `${x},${y}`).join(" ")}
+          points={angles.map(a => pt(a, maxR * lv)).map(([x, y]) => `${x},${y}`).join(" ")}
           fill={levelFills[li]} stroke={gridStroke} strokeWidth=".7" />
       ))}
       {angles.map((a, i) => {
@@ -226,14 +218,14 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
         return <line key={i} x1={cx} y1={cy} x2={ex} y2={ey} stroke={gridStroke} strokeWidth=".7" />;
       })}
       <polygon
-        points={dpts.map(([x,y]) => `${x},${y}`).join(" ")}
+        points={dpts.map(([x, y]) => `${x},${y}`).join(" ")}
         fill="rgba(59,108,183,0.12)" stroke="#3B6CB7" strokeWidth="1.8"
         strokeLinejoin="round" strokeDasharray="5,3" />
 
       {codes.map((code, i) => {
         const [px, py] = dpts[i];
         const isH = hoveredCode === code;
-        const color = dc[code[0]] || "#3B6CB7";
+        const color = DCFG[{ C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" }[code[0]]]?.color || "#3B6CB7";
         const lR = maxR + 20;
         const [lx, ly] = pt(angles[i], lR);
         let anchor = "middle";
@@ -246,16 +238,14 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
               onMouseLeave={() => setHoveredCode(null)}>
               {isH && (
                 <rect
-                  x={anchor==="end"?lx-38:anchor==="start"?lx-2:lx-20}
-                  y={ly-12} width={40} height={16} rx={4}
-                  fill={color} opacity=".18"/>
+                  x={anchor === "end" ? lx - 38 : anchor === "start" ? lx - 2 : lx - 20}
+                  y={ly - 12} width={40} height={16} rx={4}
+                  fill={color} opacity=".18" />
               )}
               <text x={lx} y={ly} textAnchor={anchor}
                 fontSize={isH ? "9.5" : "8.5"} fontWeight={isH ? "900" : "700"}
                 fill={isH ? color : (dark ? "#8AAAC0" : "#445566")}
-                fontFamily="'JetBrains Mono',sans-serif">
-                {code}
-              </text>
+                fontFamily="'JetBrains Mono',sans-serif">{code}</text>
             </g>
             <circle cx={px} cy={py} r={isH ? 6 : 4}
               fill={color} stroke="white" strokeWidth="1.5"
@@ -269,7 +259,7 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
       {hoveredCode && hovDesc && (() => {
         const idx = codes.indexOf(hoveredCode);
         const [px, py] = dpts[idx];
-        const color = dc[hoveredCode[0]] || "#3B6CB7";
+        const color = DCFG[{ C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" }[hoveredCode[0]]]?.color || "#3B6CB7";
         const pct = indicatorData[hoveredCode];
         const lines = buildLines(hovDesc, 34);
         const lineH = 13;
@@ -283,23 +273,19 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
           <g style={{ pointerEvents: "none" }}>
             <line x1={px} y1={py + 6} x2={px} y2={by}
               stroke={color} strokeWidth=".9" strokeDasharray="3,2" opacity=".5" />
-            <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7}
-              fill="rgba(0,0,0,0.28)" />
+            <rect x={bx + 2} y={by + 3} width={TOOLTIP_W} height={actualH} rx={7} fill="rgba(0,0,0,0.28)" />
             <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
               fill={dark ? "rgba(6,14,24,0.97)" : "rgba(10,20,40,0.95)"} />
             <rect x={bx} y={by} width={TOOLTIP_W} height={actualH} rx={7}
               fill="none" stroke={color} strokeWidth="1.3" opacity=".55" />
-            <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3}
-              fill={color} opacity=".85" />
+            <rect x={bx + 1} y={by} width={TOOLTIP_W - 2} height={4} rx={3} fill={color} opacity=".85" />
             <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
               fill={color} opacity=".22" />
             <rect x={bx + 10} y={by + 8} width={hoveredCode.length * 8 + 10} height={15} rx={3}
               fill="none" stroke={color} strokeWidth=".9" opacity=".5" />
             <text x={bx + 15} y={by + 20} fontSize="10" fontWeight="800"
               fill={color} fontFamily="'JetBrains Mono',monospace">{hoveredCode}</text>
-            <text
-              x={bx + TOOLTIP_W - 10} y={by + 20}
-              textAnchor="end" fontSize="11" fontWeight="900"
+            <text x={bx + TOOLTIP_W - 10} y={by + 20} textAnchor="end" fontSize="11" fontWeight="900"
               fill={color} fontFamily="'JetBrains Mono',monospace">
               {pct != null ? `${pct.toFixed(1)}%` : "—"}
             </text>
@@ -307,8 +293,7 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
               stroke={color} strokeWidth=".6" opacity=".28" />
             {lines.map((l, li) => (
               <text key={li} x={bx + 10} y={by + headerH + 11 + li * lineH}
-                fontSize="9" fill="rgba(220,238,255,0.92)"
-                fontFamily="'Outfit',sans-serif">{l}</text>
+                fontSize="9" fill="rgba(220,238,255,0.92)" fontFamily="'Outfit',sans-serif">{l}</text>
             ))}
           </g>
         );
@@ -323,144 +308,53 @@ function RadarChartSVG({ indicatorData, totalCount, size = 300, dark, hoveredCod
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  RadarLegend — leyenda separada del SVG
-// los códigos se ordenan secuencialmente dentro de cada dominio.
+//  RadarLegend
 // ════════════════════════════════════════════════════════════════════════════════
 function RadarLegend({ indicatorData, dark, hoveredCode, setHoveredCode, horizontal = false }) {
-  const dc = { C: DCFG.CONTEXTO.color, D: DCFG.DATOS.color, I: DCFG.IMPACTO.color, U: DCFG.USO.color };
   const domainOrder = ["C", "D", "I", "U"];
   const domainFullName = { C: "CONTEXTO", D: "DATOS", I: "IMPACTO", U: "USO" };
   const codes = Object.keys(indicatorData || {});
 
   const legendGroups = domainOrder.map(key => {
-    const domCodes = codes.filter(c => c[0] === key);
-    // CORRECCIÓN: ordenar secuencialmente por número, no por porcentaje
-    const sorted = sortCodesByOrder(domCodes);
-    return { key, color: dc[key] || "#3B6CB7", sorted };
+    const fullName = domainFullName[key];
+    const color = DCFG[fullName]?.color || "#3B6CB7";
+    const sorted = sortCodesByOrder(codes.filter(c => c[0] === key));
+    return { key, color, sorted };
   }).filter(g => g.sorted.length > 0);
 
-  if (horizontal) {
-    return (
-      <div style={{
-        width: "100%",
-        display: "grid",
-        gridTemplateColumns: "repeat(2, 1fr)",
-        gap: "10px 16px",
-        padding: "12px 4px 4px",
-      }}>
-        {legendGroups.map(group => (
-          <div key={group.key}>
-            <div style={{
-              fontSize: 10, fontWeight: 800, color: group.color,
-              letterSpacing: .6, textTransform: "uppercase",
-              background: group.color + "18",
-              borderRadius: 4, padding: "3px 8px",
-              marginBottom: 4,
-              fontFamily: "'Outfit',sans-serif",
-            }}>
-              {domainFullName[group.key]}
-            </div>
-            {group.sorted.map(code => {
-              const pct = indicatorData[code];
-              const isHov = hoveredCode === code;
-              const shortLabel = CODE_SHORT[code] || code;
-              const label = shortLabel.length > 22 ? shortLabel.slice(0, 22) + "…" : shortLabel;
-              return (
-                <div key={code}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 5,
-                    padding: "3px 5px", borderRadius: 4,
-                    background: isHov ? group.color + "18" : "transparent",
-                    cursor: "pointer", transition: "background .12s",
-                  }}
-                  onMouseEnter={() => setHoveredCode(code)}
-                  onMouseLeave={() => setHoveredCode(null)}
-                  onTouchStart={() => setHoveredCode(code)}
-                  onTouchEnd={() => setTimeout(() => setHoveredCode(null), 1200)}
-                >
-                  <circle style={{
-                    width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
-                    background: isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0"),
-                    display: "inline-block",
-                  }} />
-                  <span style={{
-                    fontFamily: "'JetBrains Mono',monospace",
-                    fontSize: 10, fontWeight: isHov ? 900 : 700,
-                    color: dark ? "#C8DCF0" : "#1A2438",
-                    minWidth: 36, flexShrink: 0,
-                  }}>{code}</span>
-                  <span style={{
-                    fontSize: 10, fontWeight: 500,
-                    color: dark ? "#A0BDD0" : "#37474F",
-                    fontFamily: "'Outfit',sans-serif",
-                    flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                  }}>{label}</span>
-                  <span style={{
-                    fontFamily: "'JetBrains Mono',monospace",
-                    fontSize: 10, fontWeight: 800,
-                    color: dark ? "#C8DCF0" : "#1A2438",
-                    flexShrink: 0,
-                  }}>{pct != null ? `${pct.toFixed(1)}%` : "—"}</span>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div style={{
-      width: 240, flexShrink: 0,
-      display: "flex", flexDirection: "column", gap: 4,
-    }}>
+    <div className={horizontal ? "radar-legend radar-legend--horizontal" : "radar-legend"}>
       {legendGroups.map(group => (
         <div key={group.key}>
-          <div style={{
-            fontSize: 11, fontWeight: 800, color: group.color,
-            letterSpacing: .6, textTransform: "uppercase",
-            background: group.color + "13",
-            borderRadius: 4, padding: "3px 8px", marginBottom: 2,
-            fontFamily: "'Outfit',sans-serif",
-          }}>
+          <div
+            className="radar-legend__domain-label"
+            style={{ color: group.color, background: group.color + "18" }}
+          >
             {domainFullName[group.key]}
           </div>
           {group.sorted.map(code => {
             const pct = indicatorData[code];
             const isHov = hoveredCode === code;
             const shortLabel = CODE_SHORT[code] || code;
-            const label = shortLabel.length > 18 ? shortLabel.slice(0, 18) + "…" : shortLabel;
+            const maxLen = horizontal ? 22 : 18;
+            const label = shortLabel.length > maxLen ? shortLabel.slice(0, maxLen) + "…" : shortLabel;
             return (
-              <div key={code}
+              <div
+                key={code}
+                className={`radar-legend__item${isHov ? " hovered" : ""}`}
                 style={{
-                  display: "flex", alignItems: "center", gap: 5,
-                  padding: "3px 6px", borderRadius: 3,
+                  "--item-color": group.color,
                   background: isHov ? group.color + "18" : "transparent",
-                  cursor: "pointer", transition: "background .12s",
                 }}
                 onMouseEnter={() => setHoveredCode(code)}
-                onMouseLeave={() => setHoveredCode(null)}>
-                <div style={{
-                  width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
-                  background: isHov ? group.color : (dark ? "#3A5878" : "#8AAAC0"),
-                }} />
-                <span style={{
-                  fontFamily: "'JetBrains Mono',monospace",
-                  fontSize: 10.5, fontWeight: isHov ? 900 : 700,
-                  color: dark ? "#C8DCF0" : "#1A2438",
-                  minWidth: 36, flexShrink: 0,
-                }}>{code}</span>
-                <span style={{
-                  fontSize: 10, color: dark ? "#A0BDD0" : "#37474F",
-                  fontFamily: "'Outfit',sans-serif",
-                  flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                }}>{label}</span>
-                <span style={{
-                  fontFamily: "'JetBrains Mono',monospace",
-                  fontSize: 10.5, fontWeight: 800,
-                  color: dark ? "#C8DCF0" : "#1A2438", flexShrink: 0,
-                }}>{pct != null ? `${pct.toFixed(1)}%` : "—"}</span>
+                onMouseLeave={() => setHoveredCode(null)}
+                onTouchStart={() => setHoveredCode(code)}
+                onTouchEnd={() => setTimeout(() => setHoveredCode(null), 1200)}
+              >
+                <div className="radar-legend__dot" style={isHov ? { background: group.color } : {}} />
+                <span className="radar-legend__code">{code}</span>
+                <span className="radar-legend__name">{label}</span>
+                <span className="radar-legend__pct">{pct != null ? `${pct.toFixed(1)}%` : "—"}</span>
               </div>
             );
           })}
@@ -471,55 +365,20 @@ function RadarLegend({ indicatorData, dark, hoveredCode, setHoveredCode, horizon
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  RadarChart — componente público responsive
+//  RadarChart
 // ════════════════════════════════════════════════════════════════════════════════
 export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
   const [hoveredCode, setHoveredCode] = useState(null);
-
   return (
     <>
       <div className="radar-desktop" style={{ display: "flex", alignItems: "flex-start", gap: 120, width: "100%" }}>
-        <RadarLegend
-          indicatorData={indicatorData}
-          dark={dark}
-          hoveredCode={hoveredCode}
-          setHoveredCode={setHoveredCode}
-          horizontal={false}
-        />
-        <RadarChartSVG
-          indicatorData={indicatorData}
-          totalCount={totalCount}
-          size={size}
-          dark={dark}
-          hoveredCode={hoveredCode}
-          setHoveredCode={setHoveredCode}
-        />
+        <RadarLegend indicatorData={indicatorData} dark={dark} hoveredCode={hoveredCode} setHoveredCode={setHoveredCode} horizontal={false} />
+        <RadarChartSVG indicatorData={indicatorData} totalCount={totalCount} size={size} dark={dark} hoveredCode={hoveredCode} setHoveredCode={setHoveredCode} />
       </div>
-
       <div className="radar-mobile" style={{ display: "none", flexDirection: "column", alignItems: "center", width: "100%" }}>
-        <RadarChartSVG
-          indicatorData={indicatorData}
-          totalCount={totalCount}
-          size={Math.min(size, 280)}
-          dark={dark}
-          hoveredCode={hoveredCode}
-          setHoveredCode={setHoveredCode}
-        />
-        <RadarLegend
-          indicatorData={indicatorData}
-          dark={dark}
-          hoveredCode={hoveredCode}
-          setHoveredCode={setHoveredCode}
-          horizontal={true}
-        />
+        <RadarChartSVG indicatorData={indicatorData} totalCount={totalCount} size={Math.min(size, 280)} dark={dark} hoveredCode={hoveredCode} setHoveredCode={setHoveredCode} />
+        <RadarLegend indicatorData={indicatorData} dark={dark} hoveredCode={hoveredCode} setHoveredCode={setHoveredCode} horizontal={true} />
       </div>
-
-      <style>{`
-        @media (max-width: 768px) {
-          .radar-desktop { display: none !important; }
-          .radar-mobile  { display: flex !important; }
-        }
-      `}</style>
     </>
   );
 }
@@ -529,57 +388,13 @@ export function RadarChart({ indicatorData, totalCount, size = 300, dark }) {
 // ════════════════════════════════════════════════════════════════════════════════
 export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 1000,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        backdropFilter: "blur(3px)",
-      }}
-      onClick={onClose}>
-      <div
-        style={{
-          background: dark ? "#131E2C" : "white",
-          borderRadius: 18,
-          padding: "20px 24px",
-          boxShadow: "0 16px 60px rgba(0,0,0,.4)",
-          border: `1px solid ${dark ? "#2A3E58" : "#D8E6F2"}`,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 12,
-          maxWidth: "99vw",
-          width: "min(1000px, 99vw)",
-          maxHeight: "96vh",
-          overflow: "auto",
-        }}
-        onClick={e => e.stopPropagation()}>
-        <div style={{
-          display: "flex", justifyContent: "space-between",
-          alignItems: "center", width: "100%", flexShrink: 0,
-        }}>
-          <div style={{
-            fontSize: 13, fontWeight: 700,
-            color: dark ? "#B0C8E0" : "#2A3E4E",
-            textTransform: "uppercase", letterSpacing: .8,
-          }}>
-            Detalle por Indicador
-          </div>
-          <button onClick={onClose}
-            style={{
-              width: 30, height: 30,
-              background: dark ? "#1A2C40" : "#ECEFF1",
-              borderRadius: "50%", fontSize: 18,
-              color: dark ? "#7A9AB8" : "#546E7A",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              border: "none", cursor: "pointer",
-            }}>
-            ×
-          </button>
+    <div className="chart-radar-modal-backdrop" onClick={onClose}>
+      <div className="chart-radar-modal" onClick={e => e.stopPropagation()}>
+        <div className="chart-radar-modal__header">
+          <div className="chart-radar-modal__title">Detalle por Indicador</div>
+          <button className="chart-radar-modal__close" onClick={onClose}>×</button>
         </div>
-        <div style={{
-          overflowY: "auto", overflowX: "visible",
-          width: "100%", display: "flex", justifyContent: "center",
-        }}>
+        <div className="chart-radar-modal__body">
           <RadarChart indicatorData={indicatorData} totalCount={totalCount} size={320} dark={dark} />
         </div>
       </div>
@@ -592,16 +407,14 @@ export function RadarModal({ indicatorData, totalCount, dark, onClose }) {
 // ════════════════════════════════════════════════════════════════════════════════
 const PAGE_SIZE = 7;
 
-function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit, portafolioEntities = null }) {
+function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, portafolioEntities = null }) {
   const [page, setPage] = useState(0);
-
   const ind = indicators.find(i => i.code === code);
-  if (!ind) return <div style={{ padding:12, fontSize:11, color:dark?"#5A7A9A":"#90A4AE" }}>Sin datos</div>;
+  if (!ind) return <div className="mini-bar__empty">Sin datos</div>;
 
   const pool = portafolioEntities ?? entities;
   let totalVal = 0;
   const rows = [];
-
   pool.forEach(e => {
     const c = e.cells[`${domain}_${ind.row}`];
     const val = (c && !c.na && !c.isBool) ? (c.real ?? 0) : 0;
@@ -614,36 +427,28 @@ function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit
   const pageRows = rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const maxVal = rows[0]?.val || 1;
 
-  const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
-  const numClr = dark ? "#C8E0F4" : "#1A2438";
-  const barBg  = dark ? "#1E3048" : "#D0E4F4";
-
-  const navBtn = (dir) => { const n = page + dir; if (n >= 0 && n < totalPages) setPage(n); };
-
   return (
-    <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
-      <div style={{ display:"flex", flexDirection:"column", gap:5 }}>
+    <div className="mini-bar">
+      <div className="mini-bar__rows">
         {pageRows.map((row, i) => (
-          <div key={row.name} style={{ display:"flex", alignItems:"center", gap:6 }}>
-            <div style={{ width:16, fontSize:10, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
-            <div style={{ width:120, fontSize:11, color:lblClr, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flexShrink:0 }} title={row.name}>
-              {row.name.length > 15 ? row.name.slice(0,15)+"…" : row.name}
+          <div key={row.name} className="mini-bar__row">
+            <div className="mini-bar__rank">{page * PAGE_SIZE + i + 1}</div>
+            <div className="mini-bar__name" title={row.name}>
+              {row.name.length > 15 ? row.name.slice(0, 15) + "…" : row.name}
             </div>
-            <div style={{ flex:1, height:9, background:barBg, borderRadius:3, overflow:"hidden" }}>
-              <div style={{ height:"100%", width:`${(row.val/maxVal)*100}%`, background:colorBar, borderRadius:3 }}/>
+            <div className="mini-bar__track">
+              <div className="mini-bar__fill" style={{ width: `${(row.val / maxVal) * 100}%`, background: colorBar }} />
             </div>
-            <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:10, fontWeight:700, color:numClr, width:28, textAlign:"right", flexShrink:0 }}>{row.val}</div>
+            <div className="mini-bar__val">{row.val}</div>
           </div>
         ))}
-        {!rows.length && <div style={{ fontSize:11, color:lblClr, textAlign:"center", padding:"8px 0" }}>Sin datos numéricos</div>}
+        {!rows.length && <div className="mini-bar__empty">Sin datos numéricos</div>}
       </div>
       {totalPages > 1 && (
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginTop:2 }}>
-          <button onClick={() => navBtn(-1)} disabled={page===0}
-            style={{ width:22, height:22, borderRadius:"50%", background:page===0?(dark?"#1A2838":"#E0E8F0"):(dark?"#2A3E58":"#C8D8EC"), border:"none", cursor:page===0?"default":"pointer", color:page===0?(dark?"#3A5070":"#A0B0C0"):(dark?"#90B4D8":"#3B6CB7"), fontSize:14, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, lineHeight:1 }}>‹</button>
-          <span style={{ fontSize:9, color:lblClr, fontFamily:"'JetBrains Mono',monospace" }}>{page+1}/{totalPages}</span>
-          <button onClick={() => navBtn(1)} disabled={page===totalPages-1}
-            style={{ width:22, height:22, borderRadius:"50%", background:page===totalPages-1?(dark?"#1A2838":"#E0E8F0"):(dark?"#2A3E58":"#C8D8EC"), border:"none", cursor:page===totalPages-1?"default":"pointer", color:page===totalPages-1?(dark?"#3A5070":"#A0B0C0"):(dark?"#90B4D8":"#3B6CB7"), fontSize:14, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, lineHeight:1 }}>›</button>
+        <div className="chart-pagination">
+          <button className="chart-pagination__btn" disabled={page === 0} onClick={() => setPage(p => p - 1)}>‹</button>
+          <span className="chart-pagination__info">{page + 1}/{totalPages}</span>
+          <button className="chart-pagination__btn" disabled={page === totalPages - 1} onClick={() => setPage(p => p + 1)}>›</button>
         </div>
       )}
     </div>
@@ -653,35 +458,31 @@ function MiniBarChart({ code, domain, entities, indicators, dark, colorBar, unit
 // ════════════════════════════════════════════════════════════════════════════════
 //  MiniListChart
 // ════════════════════════════════════════════════════════════════════════════════
-function MiniListChart({ withPub, dark, colorBar }) {
+function MiniListChart({ withPub, colorBar }) {
   const [page, setPage] = useState(0);
   const rows = withPub;
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  const lblClr = dark ? "#7A9AB8" : "#5A6A7A";
-  const navBtn = (dir) => { const n = page + dir; if (n >= 0 && n < totalPages) setPage(n); };
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", gap:7 }}>
-      <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
+    <div className="mini-list">
+      <div className="mini-list__rows">
         {pageRows.map((name, i) => (
-          <div key={name} style={{ display:"flex", alignItems:"center", gap:6 }}>
-            <div style={{ width:16, fontSize:10, color:dark?"#3A5878":"#9AAABB", textAlign:"right", flexShrink:0, fontFamily:"'JetBrains Mono',monospace" }}>{page*PAGE_SIZE+i+1}</div>
-            <div style={{ width:8, height:8, borderRadius:"50%", background:colorBar, flexShrink:0 }} />
-            <div style={{ flex:1, fontSize:11, color:dark?"#A0BDD0":"#37474F", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={name}>
-              {name.length > 22 ? name.slice(0,22)+"…" : name}
+          <div key={name} className="mini-list__row">
+            <div className="mini-list__rank">{page * PAGE_SIZE + i + 1}</div>
+            <div className="mini-list__dot" style={{ background: colorBar }} />
+            <div className="mini-list__name" title={name}>
+              {name.length > 22 ? name.slice(0, 22) + "…" : name}
             </div>
           </div>
         ))}
-        {!rows.length && <div style={{ fontSize:11, color:lblClr, textAlign:"center", padding:"6px 0" }}>Sin datos</div>}
+        {!rows.length && <div className="mini-list__empty">Sin datos</div>}
       </div>
       {totalPages > 1 && (
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
-          <button onClick={() => navBtn(-1)} disabled={page===0}
-            style={{ width:22, height:22, borderRadius:"50%", background:page===0?(dark?"#1A2838":"#E0E8F0"):(dark?"#2A3E58":"#C8D8EC"), border:"none", cursor:page===0?"default":"pointer", color:page===0?(dark?"#3A5070":"#A0B0C0"):(dark?"#90B4D8":"#3B6CB7"), fontSize:14, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, lineHeight:1 }}>‹</button>
-          <span style={{ fontSize:9, color:lblClr, fontFamily:"'JetBrains Mono',monospace" }}>{page+1}/{totalPages}</span>
-          <button onClick={() => navBtn(1)} disabled={page===totalPages-1}
-            style={{ width:22, height:22, borderRadius:"50%", background:page===totalPages-1?(dark?"#1A2838":"#E0E8F0"):(dark?"#2A3E58":"#C8D8EC"), border:"none", cursor:page===totalPages-1?"default":"pointer", color:page===totalPages-1?(dark?"#3A5070":"#A0B0C0"):(dark?"#90B4D8":"#3B6CB7"), fontSize:14, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, lineHeight:1 }}>›</button>
+        <div className="chart-pagination">
+          <button className="chart-pagination__btn" disabled={page === 0} onClick={() => setPage(p => p - 1)}>‹</button>
+          <span className="chart-pagination__info">{page + 1}/{totalPages}</span>
+          <button className="chart-pagination__btn" disabled={page === totalPages - 1} onClick={() => setPage(p => p + 1)}>›</button>
         </div>
       )}
     </div>
@@ -689,30 +490,26 @@ function MiniListChart({ withPub, dark, colorBar }) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  SemiGaugeChart — semicírculo de progreso
+//  SemiGaugeChart
 // ════════════════════════════════════════════════════════════════════════════════
-// pctOverride: cuando se pasa, el texto central muestra ese valor exacto (con 1 decimal)
-//   en lugar del siPct redondeado. El arco sigue usando valueSi/total para la proporción.
-//   Usado en I-002 (y otros ratio indicators) para mostrar el % exacto del indicador
-//   en vez del conteo binario de entidades con/sin publicaciones.
-export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3B6CB7", c2="#F78614", siNames=null, dark, hidePopupList=false, inlineContent=null, totalLabel=null, totalValue=null, pctOverride=null, extraStyle={} }) {
-  const [hovered,    setHovered]    = useState(null);
-  const [popup,      setPopup]      = useState(false);
+export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1 = "#3B6CB7", c2 = "#F78614", siNames = null, dark, hidePopupList = false, inlineContent = null, pctOverride = null, extraStyle = {} }) {
+  const [hovered, setHovered] = useState(null);
+  const [popup, setPopup] = useState(false);
   const [showInline, setShowInline] = useState(false);
 
-  const R=62, sw=16, cx=110, cy=84;
+  const R = 62, sw = 16, cx = 110, cy = 84;
   const toRad = deg => (deg - 180) * Math.PI / 180;
   const arc = (s, e, r) => {
     if (Math.abs(e - s) < 0.01) return "";
     const ce = Math.min(e, 179.99);
-    const sa=toRad(s), ea=toRad(ce);
-    const x1=cx+r*Math.cos(sa), y1=cy+r*Math.sin(sa);
-    const x2=cx+r*Math.cos(ea), y2=cy+r*Math.sin(ea);
-    return `M ${x1} ${y1} A ${r} ${r} 0 ${ce-s>=180?1:0} 1 ${x2} ${y2}`;
+    const sa = toRad(s), ea = toRad(ce);
+    const x1 = cx + r * Math.cos(sa), y1 = cy + r * Math.sin(sa);
+    const x2 = cx + r * Math.cos(ea), y2 = cy + r * Math.sin(ea);
+    return `M ${x1} ${y1} A ${r} ${r} 0 ${ce - s >= 180 ? 1 : 0} 1 ${x2} ${y2}`;
   };
 
   const tot = total > 0 ? total : 1;
-  const siPct = Math.round((valueSi / tot) * 100), noPct = 100 - siPct;
+  const siPct = Math.round((valueSi / tot) * 100);
   const valueNo = total - valueSi;
   const dSi = (valueSi / tot) * 180;
   const dNo = (valueNo / tot) * 180;
@@ -722,82 +519,72 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
   const canPopup = !inlineContent && !hidePopupList && siNames !== null && yesNames?.length > 0;
 
   const trackColor = dark ? "#1E3048" : "#C8DCF0";
-  const textColor  = dark ? "#8AAAC0" : "#5A6A7A";
 
   const isHovSi = hovered === "si", isHovNo = hovered === "no";
   const centerLabel = isHovSi ? labelSi : isHovNo ? labelNo : "Cumplido";
-  // Si hay pctOverride, usarlo para el texto central (muestra % exacto del indicador)
   const displayPct = pctOverride != null ? pctOverride : siPct;
-  const displayNoPct = pctOverride != null ? (100 - pctOverride) : noPct;
+  const displayNoPct = pctOverride != null ? (100 - pctOverride) : (100 - siPct);
   const centerValue = isHovSi
     ? `${pctOverride != null ? pctOverride.toFixed(1) : siPct}%`
     : isHovNo
-      ? `${pctOverride != null ? displayNoPct.toFixed(1) : noPct}%`
+      ? `${displayNoPct.toFixed ? displayNoPct.toFixed(1) : displayNoPct}%`
       : `${pctOverride != null ? pctOverride.toFixed(1) : siPct}%`;
   const centerColor = isHovNo ? c2 : c1;
 
   return (
-    <div className="chart-card" style={{ position:"relative", cursor: (inlineContent || canPopup) ? "pointer" : "default", ...extraStyle }}
-      onClick={() => {
-        if (inlineContent) setShowInline(v => !v);
-        else if (canPopup) setPopup(true);
-      }}>
-      <div className="chart-card-title" style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+    <div
+      className="chart-card semi-gauge"
+      style={{ cursor: (inlineContent || canPopup) ? "pointer" : "default", ...extraStyle }}
+      onClick={() => { if (inlineContent) setShowInline(v => !v); else if (canPopup) setPopup(true); }}
+    >
+      <div className="chart-card-title semi-gauge__header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span>{title}</span>
         {(inlineContent || canPopup) && (
-          <span style={{ fontSize:10, color:dark?"#5A7A9A":"#363636", fontWeight:400 }}>
+          <span className="semi-gauge__detail-link">
             {inlineContent ? (showInline ? "← Volver" : "Ver detalle →") : "Ver lista →"}
           </span>
         )}
       </div>
 
       {!showInline && (
-        <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", position:"relative", zIndex:1 }}>
-          <svg width={220} height={100} viewBox="0 0 220 100" style={{ overflow:"visible" }}>
-            <path d={arc(0,180,OR)} fill="none" stroke={trackColor} strokeWidth={sw+3} strokeLinecap="round"/>
-            <path d={arc(0,180,OR)} fill="none" stroke={dark?"#253A50":"#D8E8F4"} strokeWidth={sw} strokeLinecap="round"/>
-            {dSi>0 && <path d={arc(0,dSi,OR)} fill="none" stroke={c1} strokeWidth={sw} strokeLinecap="round"
-              onMouseEnter={e=>{e.stopPropagation();setHovered("si");}} onMouseLeave={()=>setHovered(null)}/>}
-            {dNo>0 && <path d={arc(dSi,dSi+dNo,OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
-              onMouseEnter={e=>{e.stopPropagation();setHovered("no");}} onMouseLeave={()=>setHovered(null)}/>}
-            <text x={cx} y={cy-18} textAnchor="middle" fontSize="10.5" fill={textColor} fontFamily="'Outfit',sans-serif">
-              {centerLabel}
-            </text>
-            <text x={cx} y={cy+8} textAnchor="middle" fontSize="27" fontWeight="800"
-              fill={centerColor} fontFamily="'JetBrains Mono',monospace">
-              {centerValue}
-            </text>
+        <div className="semi-gauge__body">
+          <svg width={220} height={100} viewBox="0 0 220 100" style={{ overflow: "visible" }}>
+            <path d={arc(0, 180, OR)} fill="none" stroke={trackColor} strokeWidth={sw + 3} strokeLinecap="round" />
+            <path d={arc(0, 180, OR)} fill="none" stroke={dark ? "#253A50" : "#D8E8F4"} strokeWidth={sw} strokeLinecap="round" />
+            {dSi > 0 && <path d={arc(0, dSi, OR)} fill="none" stroke={c1} strokeWidth={sw} strokeLinecap="round"
+              onMouseEnter={e => { e.stopPropagation(); setHovered("si"); }} onMouseLeave={() => setHovered(null)} />}
+            {dNo > 0 && <path d={arc(dSi, dSi + dNo, OR)} fill="none" stroke={c2} strokeWidth={sw} strokeLinecap="round"
+              onMouseEnter={e => { e.stopPropagation(); setHovered("no"); }} onMouseLeave={() => setHovered(null)} />}
+            <text x={cx} y={cy - 18} textAnchor="middle" fontSize="10.5"
+              fill={dark ? "#8AAAC0" : "#5A6A7A"} fontFamily="'Outfit',sans-serif">{centerLabel}</text>
+            <text x={cx} y={cy + 8} textAnchor="middle" fontSize="27" fontWeight="800"
+              fill={centerColor} fontFamily="'JetBrains Mono',monospace">{centerValue}</text>
           </svg>
         </div>
       )}
 
       {showInline && inlineContent && (
-        <div style={{ flex:1, overflowY:"auto", paddingTop:4 }} onClick={e=>e.stopPropagation()}>
+        <div className="semi-gauge__inline-body" onClick={e => e.stopPropagation()}>
           {inlineContent}
         </div>
       )}
 
       {popup && canPopup && (
-        <div
-          style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.5)", zIndex:1000, display:"flex", alignItems:"center", justifyContent:"center", backdropFilter:"blur(2px)" }}
-          onClick={e=>{e.stopPropagation();setPopup(false);}}>
-          <div
-            style={{ background:dark?"#131E2C":"white", borderRadius:16, boxShadow:"0 16px 60px rgba(0,0,0,.35)", border:`2px solid ${c1}`, minWidth:320, maxWidth:"85vw", maxHeight:"75vh", display:"flex", flexDirection:"column", overflow:"hidden" }}
-            onClick={e=>e.stopPropagation()}>
-            <div style={{ padding:"11px 15px", background:c1, display:"flex", justifyContent:"space-between", alignItems:"center", flexShrink:0 }}>
+        <div className="semi-gauge__popup-backdrop" onClick={e => { e.stopPropagation(); setPopup(false); }}>
+          <div className="semi-gauge__popup" style={{ border: `2px solid ${c1}` }} onClick={e => e.stopPropagation()}>
+            <div className="semi-gauge__popup-header" style={{ background: c1 }}>
               <div>
-                <div style={{color:"white",fontWeight:700,fontSize:12}}>{title}</div>
-                <div style={{color:"rgba(255,255,255,.8)",fontSize:9.5}}>{valueSi} de {total} · {siPct}%</div>
+                <div className="semi-gauge__popup-title">{title}</div>
+                <div className="semi-gauge__popup-sub">{valueSi} de {total} · {siPct}%</div>
               </div>
-              <button onClick={()=>setPopup(false)}
-                style={{background:"rgba(255,255,255,.2)",border:"none",borderRadius:"50%",width:24,height:24,color:"white",fontWeight:800,fontSize:15,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+              <button className="semi-gauge__popup-close" onClick={() => setPopup(false)}>×</button>
             </div>
-            <div style={{overflowY:"auto",flex:1}}>
-              {yesNames?.map((name,i)=>(
-                <div key={i} style={{padding:"6px 15px",fontSize:10,color:dark?"#A0C0D8":"#2A3A4E",borderBottom:`1px solid ${dark?"#1A2C40":"#F0F4FA"}`,display:"flex",alignItems:"center",gap:6}}>
-                  <div style={{width:6,height:6,borderRadius:"50%",background:c1,flexShrink:0}}/>
+            <div className="semi-gauge__popup-list">
+              {yesNames?.map((name, i) => (
+                <div key={i} className="semi-gauge__popup-item">
+                  <div className="semi-gauge__popup-item-dot" style={{ background: c1 }} />
                   <a href={getInstLink(name)} target="_blank" rel="noopener noreferrer"
-                    style={{color:"#3B6CB7",textDecoration:"none"}} onClick={e=>e.stopPropagation()}>{name}</a>
+                    onClick={e => e.stopPropagation()}>{name}</a>
                 </div>
               ))}
             </div>
@@ -809,12 +596,7 @@ export function SemiGaugeChart({ title, total, valueSi, labelSi, labelNo, c1="#3
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-//  DomainGaugeChart — gauge contextual por dominio
-//
-//  1. C-001: hidePopupList=true, siNames=null → solo muestra el gauge sin popup.
-//     El % viene de indicatorGlobal 
-//  2. Todos los valores de gauge usan radarIndicatorGlobal 
-//  3. Los porcentajes del gauge coinciden con los que muestra la tabla al filtrar.
+//  DomainGaugeChart
 // ════════════════════════════════════════════════════════════════════════════════
 const GAUGE_EXTRA = { minHeight: 250 };
 
@@ -827,11 +609,10 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   const bestInd = domInds.reduce((best, ind) =>
     (radarIndicatorGlobal[ind.code] ?? 0) > (radarIndicatorGlobal[best.code] ?? 0) ? ind : best, domInds[0]);
 
-  // Filtrar entidades con portafolio activo
   let portafolioEntities;
   if (dash.rawData) {
     const rawData = dash.rawData;
-    const header  = rawData[0] || [];
+    const header = rawData[0] || [];
     let indCol = 1;
     for (let c = 0; c < header.length; c++) {
       if (String(header[c] || "").trim().toUpperCase() === "INDICADOR") { indCol = c; break; }
@@ -843,21 +624,17 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       const indTxt = String(row[indCol] || "").trim();
       if (!domVal && detectPortafolioRow(indTxt)) { portRow = r; break; }
     }
-    if (portRow !== -1) {
-      portafolioEntities = entities.filter(e => {
-        const raw = rawData[portRow]?.[e.col] ?? null;
-        if (!raw) return false;
-        const s = String(raw).trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        return s === "SI";
-      });
-    } else {
-      portafolioEntities = entities;
-    }
+    portafolioEntities = portRow !== -1
+      ? entities.filter(e => {
+          const raw = rawData[portRow]?.[e.col] ?? null;
+          if (!raw) return false;
+          const s = String(raw).trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return s === "SI";
+        })
+      : entities;
   } else {
     portafolioEntities = entities;
   }
-
-  // ── C-001: gauge sin popup, % sobre todas las entidades ──────────────────
 
   if (bestInd.code === "C-001") {
     let valueSi = 0;
@@ -865,90 +642,60 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       const c = e.cells[`${domain}_${bestInd.row}`];
       if (c && !c.na && c.isBool && c.boolVal === "SI") valueSi++;
     });
-    const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short;
     return (
       <SemiGaugeChart
-        title={chartTitle}
-        total={entities.length}
-        valueSi={valueSi}
-        labelSi="Con responsable"
-        labelNo="Sin responsable"
-        c1="#3B6CB7"
-        c2="#F78614"
-        siNames={null}          // Sin popup de lista
-        hidePopupList={true}    // Sin "Ver lista →"
-        dark={dark}
-        extraStyle={GAUGE_EXTRA}
+        title={DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short}
+        total={entities.length} valueSi={valueSi}
+        labelSi="Con responsable" labelNo="Sin responsable"
+        c1="#3B6CB7" c2="#F78614"
+        siNames={null} hidePopupList={true}
+        dark={dark} extraStyle={GAUGE_EXTRA}
       />
     );
   }
 
-  // ── D-001: datasets publicados ────────────────────────────────────────────
-  //  CORRECCIÓN: usa Σreal(TODAS las entidades)/(portafolios×100) = 84.20%
-  //  No el conteo binario (38/43=88%) de entidades con pct>0.
-  //  pctOverride = indicatorGlobal[D-001] = valor exacto ya calculado en processExcel.
-  //  Para el arco: total=portafoliosPlanificados×100, valueSi=Σreal(ALL entities).
   if (bestInd.code === "D-001") {
     const ind001 = indicators.find(i => i.code === "D-001");
-    // Σ real sin cap sobre TODAS las entidades (igual que indicatorGlobal en processExcel)
     let sumReal001 = 0;
     if (ind001) {
       entities.forEach(e => {
-        const c = e.cells[`DATOS_${ind001.row}`] || e.cells[`DATOS_${ind001.row}`];
+        const c = e.cells[`DATOS_${ind001.row}`];
         if (c && !c.na && !c.isBool) sumReal001 += (c.real ?? 0);
       });
     }
     const portafolios001 = dash.portafoliosPlanificados || 1;
     const denom001 = portafolios001 * 100;
     const pctD001 = indicatorGlobal?.["D-001"] ?? (denom001 > 0 ? (sumReal001 / denom001) * 100 : 0);
-    // Lista de entidades portafolio con publicaciones (para el inline detail)
     const withPub = portafolioEntities.filter(e => {
-      const c = e.cells[`DATOS_${ind001?.row}`] || e.cells[`DATOS_${ind001?.row}`];
+      const c = e.cells[`DATOS_${ind001?.row}`];
       return c && !c.na && !c.isBool && (c.pct ?? 0) > 0;
     });
-    const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short;
-    const inlineContent = (<MiniListChart withPub={withPub.map(e => e.name)} dark={dark} colorBar="#3B6CB7" />);
     return (
       <SemiGaugeChart
-        title={chartTitle}
+        title={DOMAIN_CHART_LABELS[bestInd.code] || bestInd.short}
         total={denom001} valueSi={Math.round(sumReal001)}
         labelSi="Cumplimiento" labelNo="Sin cumplir"
         c1="#3B6CB7" c2="#F78614" siNames={null} hidePopupList={true}
         pctOverride={parseFloat(pctD001.toFixed(4))}
-        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
+        inlineContent={<MiniListChart withPub={withPub.map(e => e.name)} colorBar="#3B6CB7" />}
+        dark={dark} extraStyle={GAUGE_EXTRA}
+      />
     );
   }
 
-  // ── I-002: publicaciones divulgativas ─────────────────────────────────────
-  //  muestra % real del indicador (62.79%), no conteo binario (35%).
-  //  Fórmula: Σ real sin cap / (portafolios × meta). Ej: 54/(43×2) = 62.79%
-  //  pctOverride garantiza que el centro muestre el valor exacto con decimales.
   if (bestInd.code === "I-002") {
     const ind002 = indicators.find(i => i.code === "I-002");
     let sumReal002 = 0;
     if (ind002) {
-      // sumar TODAS las entidades (no solo portafolio)
-      // porque la fórmula Excel usa Σreal de todas las 109 instituciones
       entities.forEach(e => {
         const c = e.cells[`IMPACTO_${ind002.row}`];
         if (c && !c.na && !c.isBool) sumReal002 += (c.real ?? 0);
       });
     }
     const meta002 = ind002?.meta ?? 2;
-    // Denominador: portafoliosPlanificados (no portafolioEntities.length que puede variar)
     const portafolios002 = dash.portafoliosPlanificados || portafolioEntities.length || 1;
     const denom002 = portafolios002 * meta002;
-    // Usar indicatorGlobal[I-002] si disponible (ya calculado con todas las entidades)
-    const pct002 = indicatorGlobal?.['I-002'] ?? (denom002 > 0 ? (sumReal002 / denom002) * 100 : 0);
-    const inlineContent = (
-      <MiniBarChart
-        code="I-002" domain="IMPACTO"
-        entities={entities} indicators={indicators}
-        portafolioEntities={portafolioEntities}
-        dark={dark} colorBar="#3B6CB7"
-        unit="Publicaciones divulgativas"
-      />
-    );
+    const pct002 = indicatorGlobal?.["I-002"] ?? (denom002 > 0 ? (sumReal002 / denom002) * 100 : 0);
     return (
       <SemiGaugeChart
         title="Publicaciones Divulgativas"
@@ -956,11 +703,12 @@ export function DomainGaugeChart({ domain, dash, dark }) {
         labelSi="Cumplimiento" labelNo="Sin cumplir"
         c1="#3B6CB7" c2="#F78614" siNames={null} hidePopupList={true}
         pctOverride={parseFloat(pct002.toFixed(4))}
-        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
+        inlineContent={<MiniBarChart code="I-002" domain="IMPACTO" entities={entities} indicators={indicators} portafolioEntities={portafolioEntities} dark={dark} colorBar="#3B6CB7" unit="Publicaciones divulgativas" />}
+        dark={dark} extraStyle={GAUGE_EXTRA}
+      />
     );
   }
 
-  // ── U-003: capacitaciones ─────────────────────────────────────────────────
   if (bestInd.code === "U-003") {
     const c002 = indicators.find(i => i.code === "C-002");
     let valueSi = 0;
@@ -968,34 +716,29 @@ export function DomainGaugeChart({ domain, dash, dark }) {
       portafolioEntities.forEach(e => {
         const c = e.cells[`CONTEXTO_${c002.row}`];
         if (!c || c.na) return;
-        if (c.isBool && c.boolVal === "SI") { valueSi++; }
-        else if (!c.isBool && (c.real ?? 0) > 0) { valueSi++; }
+        if (c.isBool && c.boolVal === "SI") valueSi++;
+        else if (!c.isBool && (c.real ?? 0) > 0) valueSi++;
       });
     }
-    const inlineContent = (
-      <MiniBarChart
-        code="C-002" domain="CONTEXTO"
-        entities={entities} indicators={indicators}
-        portafolioEntities={portafolioEntities}
-        dark={dark} colorBar="#3B6CB7"
-        unit="Capacitaciones realizadas"
-      />
-    );
     return (
-      <SemiGaugeChart title="Capacitaciones realizadas" total={portafolioEntities.length} valueSi={valueSi}
+      <SemiGaugeChart
+        title="Capacitaciones realizadas"
+        total={portafolioEntities.length} valueSi={valueSi}
         labelSi="Con capacitaciones" labelNo="Sin capacitaciones"
         c1="#3B6CB7" c2="#F78614" siNames={null} hidePopupList={true}
-        inlineContent={inlineContent} dark={dark} extraStyle={GAUGE_EXTRA} />
+        inlineContent={<MiniBarChart code="C-002" domain="CONTEXTO" entities={entities} indicators={indicators} portafolioEntities={portafolioEntities} dark={dark} colorBar="#3B6CB7" unit="Capacitaciones realizadas" />}
+        dark={dark} extraStyle={GAUGE_EXTRA}
+      />
     );
   }
 
-  // ── Caso genérico ─────────────────────────────────────────────────────────
+  // ── Caso genérico ──
   let valueSi = 0;
   const siList = [], noList = [];
   if (bestInd.type === "bool") {
     entities.forEach(e => {
       const c = e.cells[`${domain}_${bestInd.row}`];
-      if (c && !c.na && c.isBool && c.boolVal==="SI") { valueSi++; siList.push(e.name); }
+      if (c && !c.na && c.isBool && c.boolVal === "SI") { valueSi++; siList.push(e.name); }
       else noList.push(e.name);
     });
   } else {
@@ -1010,56 +753,59 @@ export function DomainGaugeChart({ domain, dash, dark }) {
   const chartTitle = DOMAIN_CHART_LABELS[bestInd.code] || CODE_SHORT[bestInd.code] || bestInd.short;
   const totalBase = bestInd.type === "bool" ? entities.length : portafolioEntities.length;
   return (
-    <SemiGaugeChart title={chartTitle} total={totalBase} valueSi={valueSi}
+    <SemiGaugeChart
+      title={chartTitle} total={totalBase} valueSi={valueSi}
       labelSi={`Con ${chartTitle}`} labelNo={`Sin ${chartTitle}`}
-      c1="#3B6CB7" c2="#F78614" siNames={{ siList, noList }} dark={dark} extraStyle={GAUGE_EXTRA} />
+      c1="#3B6CB7" c2="#F78614" siNames={{ siList, noList }}
+      dark={dark} extraStyle={GAUGE_EXTRA}
+    />
   );
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
 //  NumericTotalCard
 // ════════════════════════════════════════════════════════════════════════════════
-export function NumericTotalCard({ title, code, domain, entities, indicators, dark, colorBar="#3B6CB7", unit="" }) {
+export function NumericTotalCard({ title, code, domain, entities, indicators, dark, colorBar = "#3B6CB7", unit = "" }) {
   const ind = indicators.find(i => i.code === code);
   if (!ind) return null;
 
-  let totalVal=0, entitiesWithValue=0;
-  const rows=[];
+  let totalVal = 0, entitiesWithValue = 0;
+  const rows = [];
   entities.forEach(e => {
     const c = e.cells[`${domain}_${ind.row}`];
     const val = (c && !c.na && !c.isBool) ? (c.real ?? 0) : 0;
-    if (val > 0) { entitiesWithValue++; rows.push({ name:e.name, val }); }
+    if (val > 0) { entitiesWithValue++; rows.push({ name: e.name, val }); }
     totalVal += val;
   });
-  rows.sort((a,b)=>b.val-a.val);
-
-  const top5=rows.slice(0,5);
-  const maxVal=top5[0]?.val||1;
-
-  const bg=dark?"linear-gradient(145deg,#162030,#1A2A3C)":"linear-gradient(145deg,#E8F1FB,#D4E6F4)";
-  const bdr=dark?"#253545":"#BDD0E8", dot=dark?"#253545":"#A8C4E0";
-  const lblClr=dark?"#7A9AB8":"#5A6A7A", numClr=dark?"#C8E0F4":"#1A2438";
-  const barBg=dark?"#1E3048":"#D0E4F4", ttlClr=dark?"#B0C8E0":"#2A3A4E";
+  rows.sort((a, b) => b.val - a.val);
+  const top5 = rows.slice(0, 5);
+  const maxVal = top5[0]?.val || 1;
 
   return (
-    <div style={{background:bg,border:`1.5px solid ${bdr}`,borderRadius:14,padding:"12px 14px",display:"flex",flexDirection:"column",gap:5,position:"relative",overflow:"hidden",minHeight:190}}>
-      <div style={{position:"absolute",inset:0,backgroundImage:`radial-gradient(circle,${dot}44 1.2px,transparent 1.2px)`,backgroundSize:"16px 16px",pointerEvents:"none",opacity:.6}}/>
-      <div style={{position:"relative",zIndex:1,fontSize:11,fontWeight:700,color:ttlClr}}>{title}</div>
-      <div style={{position:"relative",zIndex:1,display:"flex",alignItems:"baseline",gap:7}}>
-        <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:24,fontWeight:800,color:colorBar,lineHeight:1}}>{totalVal.toLocaleString("es-EC")}</div>
-        <div style={{fontSize:9,color:lblClr,lineHeight:1.5}}>{unit}<br/><span style={{fontSize:8,color:dark?"#5A7A9A":"#90A4AE"}}>De {entitiesWithValue} Institutos.</span></div>
+    <div className="numeric-card">
+      <div className="numeric-card__dots" />
+      <div className="numeric-card__title">{title}</div>
+      <div className="numeric-card__total-row">
+        <div style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 24, fontWeight: 800, color: colorBar, lineHeight: 1 }}>
+          {totalVal.toLocaleString("es-EC")}
+        </div>
+        <div className="numeric-card__total-label">
+          {unit}<br />
+          <span className="numeric-card__total-sub">De {entitiesWithValue} Institutos.</span>
+        </div>
       </div>
-      <div style={{position:"relative",zIndex:1,display:"flex",flexDirection:"column",gap:4,flex:1,justifyContent:"center"}}>
-        {!top5.length&&<div style={{fontSize:9,color:lblClr,textAlign:"center"}}>Sin datos numéricos</div>}
-        {top5.map((row,i)=>(
-          <div key={row.name} style={{display:"flex",alignItems:"center",gap:5}}>
-            <div style={{width:68,fontSize:8,color:lblClr,textAlign:"right",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flexShrink:0}} title={row.name}>
-              {row.name.length>10?row.name.slice(0,10)+"…":row.name}
+      <div className="numeric-card__bars">
+        {!top5.length && <div className="numeric-card__empty">Sin datos numéricos</div>}
+        {top5.map((row, i) => (
+          <div key={row.name} className="numeric-card__bar-row">
+            <div className="numeric-card__bar-name" title={row.name}>
+              {row.name.length > 10 ? row.name.slice(0, 10) + "…" : row.name}
             </div>
-            <div style={{flex:1,height:9,background:barBg,borderRadius:3,overflow:"hidden"}}>
-              <div style={{height:"100%",width:`${(row.val/maxVal)*100}%`,background:colorBar,borderRadius:3,opacity:1-i*0.12}}/>
+            <div className="numeric-card__bar-track">
+              <div className="numeric-card__bar-fill"
+                style={{ width: `${(row.val / maxVal) * 100}%`, background: colorBar, opacity: 1 - i * 0.12 }} />
             </div>
-            <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,fontWeight:700,color:numClr,width:22,textAlign:"right",flexShrink:0}}>{row.val}</div>
+            <div className="numeric-card__bar-val">{row.val}</div>
           </div>
         ))}
       </div>
