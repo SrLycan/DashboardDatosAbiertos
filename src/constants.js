@@ -29,7 +29,7 @@ export const CLR_NA   = "#8FA0B0"; // Gris           → dato no aplica (NA)
 
 // ─── URLs base ────────────────────────────────────────────────────────────────
 export const PORTAL_URL  = "https://datosabiertos.presidencia.gob.ec"; // Portal público CKAN
-export const BACKEND_URL = "http://localhost:3001";                     // Backend Express local
+export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:3001";                   // Backend Express local
 
 // ════════════════════════════════════════════════════════════════════════════════
 //  Descripciones completas de cada indicador

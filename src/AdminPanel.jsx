@@ -1,27 +1,25 @@
 import { useState, useEffect, useCallback, useRef, memo } from "react";
-import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import { processExcel } from "./utils";
-
-// ─── Import CSS externo — reemplaza la constante GLOBAL_CSS y el <style> tag ──
 import "./admin.css";
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-  {
-    auth: {
-      storage: {
-        getItem:    (key) => sessionStorage.getItem(key),
-        setItem:    (key, value) => sessionStorage.setItem(key, value),
-        removeItem: (key) => sessionStorage.removeItem(key),
-      },
-      persistSession:    true,
-      autoRefreshToken:  true,
-      detectSessionInUrl: false,
-    },
-  }
-);
+// Auth gestionada por el backend propio (JWT + PostgreSQL)
+const TOKEN_KEY = "__adm_token";
+const USER_KEY  = "__adm_user";
+
+function saveAuth(token, user) {
+  try { sessionStorage.setItem(TOKEN_KEY, token); sessionStorage.setItem(USER_KEY, JSON.stringify(user)); } catch {}
+}
+function loadAuth() {
+  try {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    const user  = JSON.parse(sessionStorage.getItem(USER_KEY) || "null");
+    return token && user ? { token, user } : null;
+  } catch { return null; }
+}
+function clearAuth() {
+  try { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(USER_KEY); } catch {}
+}
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || "http://localhost:3001";
 
@@ -209,10 +207,15 @@ function LoginScreen({ onLogin }) {
     if (locked || pwErr) return;
     setLoading(true); setError("");
     try {
-      const { data, error: ae } = await supabase.auth.signInWithPassword({ email, password });
-      if (ae) throw ae;
+      const res = await fetch(`${BACKEND}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Credenciales incorrectas");
       clearLockout(); setAttempts(0);
-      onLogin(data.session);
+      onLogin({ token: data.token, user: data.user });
     } catch (err) {
       const na = attempts + 1; setAttempts(na);
       if (na >= MAX_ATTEMPTS) {
@@ -233,7 +236,7 @@ function LoginScreen({ onLogin }) {
       <div className="adm-login-wrap">
         <div style={{ textAlign: "center", marginBottom: 32 }}>
           <div className="adm-login-logo-box">
-            <img src="/logo.svg" alt="Logo" />
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Logo" />
           </div>
           <h1 className="adm-login-heading">Panel de Administración</h1>
           <p className="adm-login-sub">Mintel · Indicadores Datos Abiertos</p>
@@ -475,7 +478,7 @@ function UploadSection({ token, onSuccess }) {
       </div>
       {/* ── Plantilla descargable ── */}
       <a
-        href="/FORMATO_PLANTILLA_INDICADORES.xlsx"
+        href={`${import.meta.env.BASE_URL}FORMATO_PLANTILLA_INDICADORES.xlsx`}
         download="FORMATO_PLANTILLA_INDICADORES.xlsx"
         style={{
           display: "flex", alignItems: "center", gap: 10,
@@ -676,7 +679,7 @@ function AuditLog({ token }) {
           <div className="adm-audit-error-box__title">No se pudo cargar el registro</div>
           <div className="adm-audit-error-box__msg">{error}</div>
           <div className="adm-audit-error-box__hint">
-            <strong>Solución:</strong> Ejecuta el archivo <code>security_fixes.sql</code> en Supabase → SQL Editor.
+            <strong>Solución:</strong> Verifica la conexión con el backend o contacta al administrador.
           </div>
         </div>
       )}
@@ -734,20 +737,28 @@ export default function AdminPanel() {
   const [checking,   setChecking]   = useState(true);
 
   const handleLogout = useCallback(async () => {
-    try { sessionStorage.clear(); } catch {}
-    await supabase.auth.signOut();
+    clearAuth();
     setSession(null);
   }, []);
 
   const { secondsLeft, showWarning, resetTimer, fmt } = useSessionTimer(handleLogout);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session: s } }) => { setSession(s); setChecking(false); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => subscription.unsubscribe();
+    const stored = loadAuth();
+    if (stored) {
+      fetch(`${BACKEND}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${stored.token}` },
+      }).then(r => {
+        if (r.ok) { setSession(stored); }
+        else { clearAuth(); }
+      }).catch(() => clearAuth())
+        .finally(() => setChecking(false));
+    } else {
+      setChecking(false);
+    }
   }, []);
 
-  const token = session?.access_token;
+  const token = session?.token;
   const TABS = [
     { id: "upload",  label: "Cargar Excel", icon: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" },
     { id: "periods", label: "Períodos",     icon: "M3 6h18M7 12h10M11 18h2" },
@@ -763,7 +774,7 @@ export default function AdminPanel() {
   }
 
   if (!session) {
-    return <LoginScreen onLogin={s => setSession(s)} />;
+    return <LoginScreen onLogin={s => { saveAuth(s.token, s.user); setSession(s); }} />;
   }
 
   return (
@@ -774,7 +785,7 @@ export default function AdminPanel() {
         <header style={C.header}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <div className="adm-header__logo-box">
-              <img src="/logo.svg" alt="Logo" />
+              <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Logo" />
             </div>
             <div>
               <div className="adm-header__title">Administrador</div>

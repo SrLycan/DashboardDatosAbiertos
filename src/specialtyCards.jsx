@@ -235,7 +235,7 @@ const PROVINCE_TO_REGION = {
 //  regionData: intenta primero encontrar el grupo CKAN correspondiente por nombre;
 //  si no lo encuentra, usa estimados proporcionales a geoCount.
 // ════════════════════════════════════════════════════════════════════════════════
-function EcuadorRegionMap({ svgUrl = "/ecuador.svg", geoCount, groups, loading, dark }) {
+function EcuadorRegionMap({ svgUrl = `${import.meta.env.BASE_URL}ecuador.svg`, geoCount, groups, loading, dark }) {
   const [svgDoc, setSvgDoc] = useState(null);   // SVG parseado — solo se carga una vez
   const [hovRegion, setHovRegion] = useState(null);
   const containerRef = useRef(null);

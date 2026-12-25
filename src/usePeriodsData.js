@@ -5,7 +5,6 @@ const BACKEND = import.meta.env?.VITE_BACKEND_URL || "http://localhost:3001";
 
 /**
  * usePeriodsData — Hook para cargar automáticamente los períodos disponibles
- * desde el backend (que los obtiene de Supabase).
  *
  * Uso en App.jsx:
  *   const { periods, loadingPeriods, activePeriod, selectPeriod } = usePeriodsData();

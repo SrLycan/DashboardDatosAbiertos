@@ -10,8 +10,12 @@ import AdminPanel from "./AdminPanel.jsx";
 
 // Routing manual basado en pathname (sin react-router-dom)
 const path = window.location.pathname;
-const isAdmin = path === "/admin" || path.startsWith("/admin/");
+const isAdmin = path === "/datos-abiertos/admin" || 
+                path.startsWith("/datos-abiertos/admin/") ||
+                path === "/admin" || 
+                path.startsWith("/admin/");
 
+                
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     {isAdmin ? <AdminPanel /> : <App />}
